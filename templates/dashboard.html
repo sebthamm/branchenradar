@@ -80,9 +80,9 @@
   @media (max-width: 640px) {
     .legend-bar { height: auto; }
     .legend-inner { flex-wrap: wrap; height: auto; gap: 0; padding: 0; }
-    .legend-row-counts { display: flex; align-items: center; gap: 14px; padding: 10px 16px; width: 100%; }
-    .legend-row-controls { display: flex; align-items: center; gap: 8px; padding: 8px 16px 10px; border-top: 1px solid var(--border); width: 100%; box-sizing: border-box; }
-    .search-toggle { margin-left: 0; width: 100%; justify-content: flex-end; }
+    .legend-row-counts { display: flex; align-items: center; gap: 0; padding: 10px 16px; width: 100%; }
+    .legend-row-controls { display: flex; align-items: center; gap: 0; padding: 8px 16px 10px; border-top: 1px solid var(--border); width: 100%; box-sizing: border-box; }
+    .search-toggle { margin-left: 0; width: 100%; justify-content: stretch; gap: 8px; }
     .search-expand.open { max-width: 100%; flex: 1; }
     .search-expand input { width: 100%; }
   }
@@ -96,65 +96,61 @@
     /* Welcome banner verstecken */
     .welcome-banner { display: none !important; }
 
-    /* Greeting + Legend in gemeinsamen Gradient-Block */
+    /* Greeting + Legend: beige wie Landing Page, oranger Trennstrich unten */
     .mobile-hdr-block {
-      background: linear-gradient(180deg, #2d4a2d 0%, #2d4a2d 35%, #364f2a 60%, #445e32 80%, #526839 100%);
-      padding-bottom: 2px;
+      background: var(--bg);
+      border-bottom: 2px solid var(--s-announced);
     }
 
-    /* Greeting Strip auf Mobile */
+    /* Greeting Strip auf Mobile: normale Farben */
     .mobile-hdr-block .greeting-strip {
       background: transparent;
       border-bottom: none;
       padding: 16px 16px 12px;
     }
-    .mobile-hdr-block .greeting-label { color: rgba(255,255,255,0.55); }
-    .mobile-hdr-block .greeting-name { color: rgba(255,255,255,0.95); }
-    .mobile-hdr-block .greeting-status { color: rgba(255,255,255,0.7); }
-    .mobile-hdr-block .greeting-status strong { color: rgba(255,255,255,0.95); }
 
-    /* Prio-Kreise auf Mobile */
+    /* Prio-Kreise: normale Farben, kein Überschreiben nötig */
     .mobile-hdr-block .legend-bar { background: transparent; border-bottom: none; }
-    .mobile-hdr-block .legend-inner { border-top: 1px solid rgba(255,255,255,0.12); }
-    .mobile-hdr-block .prio-ring { border-color: rgba(255,255,255,0.4) !important; color: rgba(255,255,255,0.9) !important; }
-    .mobile-hdr-block .prio-circle-item:hover { background: rgba(255,255,255,0.08); }
-    .mobile-hdr-block .prio-circle-item.prio-active { background: rgba(255,255,255,0.1); }
-    .mobile-hdr-block .prio-circle-label { color: rgba(255,255,255,0.65); }
-    .mobile-hdr-block .prio-circles-sep { background: rgba(255,255,255,0.2); }
-    .mobile-hdr-block .info-btn { color: rgba(255,255,255,0.5) !important; border-color: rgba(255,255,255,0.2) !important; }
 
-    /* Trennlinie zwischen counts und controls */
-    .mobile-hdr-block .legend-row-controls { border-top-color: rgba(255,255,255,0.12); }
+    /* Trennlinie zwischen counts und controls: normaler Border */
+    .mobile-hdr-block .legend-row-controls { border-top-color: var(--border); }
+    .mobile-hdr-block .result-count { display: none; }
 
-    /* 3 gleiche Ctrl-Buttons auf Mobile */
+    /* Prio-Kreise: je ein Drittel, damit sie mit den Buttons fluchten */
+    .mobile-hdr-block .prio-circles { flex: 1; display: flex; }
+    .mobile-hdr-block .prio-circle-item { flex: 1; justify-content: center; }
+    .mobile-hdr-block .prio-circles-sep { display: none; }
+    .mobile-hdr-block .info-btn { display: none; }
+
+    /* 3 gleiche Ctrl-Buttons auf Mobile: orange Akzent */
     .mobile-hdr-block .search-toggle { justify-content: stretch; gap: 8px; }
     .mobile-hdr-block .ctrl-wrap { flex: 1; }
     .mobile-hdr-block .ctrl-btn {
       width: 100%;
       justify-content: center;
-      background: rgba(255,255,255,0.14);
-      border-color: rgba(255,255,255,0.22);
+      background: rgba(184,107,26,0.07);
+      border-color: var(--s-announced);
       border-radius: 8px;
-      color: rgba(255,255,255,0.9);
+      color: var(--s-announced);
       height: 36px;
       padding: 0 8px;
     }
-    .mobile-hdr-block .ctrl-btn:hover { background: rgba(255,255,255,0.22); }
-    .mobile-hdr-block .ctrl-btn.open { background: rgba(255,255,255,0.22); border-color: rgba(255,255,255,0.4); }
+    .mobile-hdr-block .ctrl-btn:hover { background: rgba(184,107,26,0.14); }
+    .mobile-hdr-block .ctrl-btn.open { background: rgba(184,107,26,0.14); }
+    .mobile-hdr-block .ctrl-btn.active { background: rgba(184,107,26,0.14); }
     .mobile-hdr-block .ctrl-chevron { display: none; }
-    .mobile-hdr-block .result-count { display: none; }
 
-    /* Suche-Button (mobile-only) */
+    /* Suche-Button (mobile-only): gleicher orange Stil */
     .mobile-search-btn {
       flex: 1;
       display: inline-flex;
       align-items: center;
       justify-content: center;
       gap: 6px;
-      background: rgba(255,255,255,0.14);
-      border: 1px solid rgba(255,255,255,0.22);
+      background: rgba(184,107,26,0.07);
+      border: 1px solid var(--s-announced);
       border-radius: 8px;
-      color: rgba(255,255,255,0.9);
+      color: var(--s-announced);
       height: 36px;
       padding: 0 8px;
       font-size: 12px;
@@ -163,8 +159,8 @@
       white-space: nowrap;
       font-family: inherit;
     }
-    .mobile-search-btn:hover { background: rgba(255,255,255,0.22); }
-    .mobile-search-btn.active { background: rgba(255,255,255,0.22); border-color: rgba(255,255,255,0.4); }
+    .mobile-search-btn:hover { background: rgba(184,107,26,0.14); }
+    .mobile-search-btn.active { background: rgba(184,107,26,0.14); border-color: var(--s-announced); }
 
     /* Search-Icon-Button auf Mobile verstecken */
     .search-icon-btn { display: none !important; }
@@ -173,22 +169,22 @@
     .mobile-search-row {
       display: none;
       padding: 0 16px 10px;
-      background: transparent;
+      background: var(--bg);
     }
     .mobile-search-row.open { display: block; }
     .mobile-search-row input {
       width: 100%;
-      border: 1px solid rgba(255,255,255,0.3);
+      border: 1px solid var(--s-announced);
       border-radius: 8px;
-      background: rgba(255,255,255,0.12);
-      color: rgba(255,255,255,0.95);
+      background: var(--surface);
+      color: var(--text);
       font-size: 13px;
       padding: 8px 12px;
       outline: none;
       font-family: inherit;
     }
-    .mobile-search-row input::placeholder { color: rgba(255,255,255,0.45); }
-    .mobile-search-row input:focus { border-color: rgba(255,255,255,0.5); }
+    .mobile-search-row input::placeholder { color: var(--faint); }
+    .mobile-search-row input:focus { border-color: var(--s-announced); box-shadow: 0 0 0 2px rgba(184,107,26,0.15); }
   }
 
   /* ── Slim Sticky Toolbar ──────────────────────────────────────── */
@@ -199,7 +195,8 @@
       left: 0;
       right: 0;
       height: 52px;
-      background: #2d4a2d;
+      background: var(--bg);
+      border-bottom: 2px solid var(--s-announced);
       z-index: 500;
       display: flex;
       align-items: center;
@@ -213,8 +210,13 @@
       font-family: Georgia, "Times New Roman", serif;
       font-size: 17px;
       font-weight: bold;
-      color: rgba(255,255,255,0.95);
+      color: var(--text);
       text-decoration: none;
+    }
+    .slim-toolbar .slim-brand .slim-amp {
+      color: var(--s-announced);
+      font-style: italic;
+      font-weight: normal;
     }
     .slim-toolbar .slim-controls {
       display: flex;
@@ -225,10 +227,10 @@
       align-items: center;
       justify-content: center;
       gap: 4px;
-      background: rgba(255,255,255,0.14);
-      border: 1px solid rgba(255,255,255,0.22);
+      background: rgba(184,107,26,0.07);
+      border: 1px solid var(--s-announced);
       border-radius: 7px;
-      color: rgba(255,255,255,0.9);
+      color: var(--s-announced);
       height: 32px;
       padding: 0 10px;
       font-size: 11px;
@@ -237,8 +239,8 @@
       white-space: nowrap;
       font-family: inherit;
     }
-    .slim-toolbar .slim-btn:hover { background: rgba(255,255,255,0.22); }
-    .slim-toolbar .slim-btn.active { background: rgba(255,255,255,0.25); border-color: rgba(255,255,255,0.4); }
+    .slim-toolbar .slim-btn:hover { background: rgba(184,107,26,0.14); }
+    .slim-toolbar .slim-btn.active { background: rgba(184,107,26,0.14); }
   }
   @media (min-width: 761px) {
     .slim-toolbar { display: none !important; }
@@ -494,7 +496,7 @@
 
 {# Slim sticky toolbar (mobile only, shown on scroll) #}
 <div class="slim-toolbar" id="slim-toolbar">
-  <a href="{{ url_for('dashboard') }}" class="slim-brand">Ole &amp; Joy</a>
+  <a href="{{ url_for('dashboard') }}" class="slim-brand">Ole <span class="slim-amp">&amp;</span> Joy</a>
   <div class="slim-controls">
     <button class="slim-btn" id="slim-filter-btn" onclick="toggleFilterDropdown(event)">
       <svg width="12" height="12" viewBox="0 0 13 13" fill="none"><path d="M1 2.5h11M3 6.5h7M5 10.5h3" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg>
@@ -861,7 +863,7 @@
   var label = document.getElementById('greeting-label');
   var name  = document.getElementById('greeting-name');
   var status = document.getElementById('greeting-status');
-  if (label) label.textContent = days[now.getDay()] + ', ' + now.getDate() + '. ' + months[now.getMonth()];
+  if (label) label.textContent = days[now.getDay()];
   {% set _greet_name = session.get('view_as_name') or session.get('name') %}
   {% if _greet_name %}
   var firstName = {{ _greet_name | tojson }}.split(' ')[0];
