@@ -325,7 +325,7 @@
       </button>
       <div class="sa-nav-sub">
         <div style="padding:8px 20px 12px">
-          <form method="post" action="{{ url_for('view_as') }}">
+          <form method="post" action="{{ url_for('view_as') }}" target="_blank">
             <div style="margin-bottom:6px">
               <div style="font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);margin-bottom:3px">Praxis</div>
               <select id="imp-entity" onchange="filterImpUsers(this.value)" style="width:100%;padding:5px 8px;background:var(--bg);border:1px solid var(--border);border-radius:4px;font-size:12px;color:var(--text);outline:none;font-family:inherit">
@@ -351,11 +351,11 @@
           <div style="margin-top:10px;padding-top:10px;border-top:1px solid var(--border)">
             <div style="font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);margin-bottom:6px">Demo</div>
             <div style="display:flex;gap:6px">
-              <form method="post" action="{{ url_for('view_as') }}" style="flex:1">
+              <form method="post" action="{{ url_for('view_as') }}" target="_blank" style="flex:1">
                 <input type="hidden" name="user_id" value="__demo_admin__">
                 <button type="submit" style="width:100%;padding:5px 4px;background:var(--surface2);color:var(--text);border:1px solid var(--border);border-radius:4px;font-size:11px;font-weight:600;cursor:pointer;font-family:inherit">Admin</button>
               </form>
-              <form method="post" action="{{ url_for('view_as') }}" style="flex:1">
+              <form method="post" action="{{ url_for('view_as') }}" target="_blank" style="flex:1">
                 <input type="hidden" name="user_id" value="__demo_user__">
                 <button type="submit" style="width:100%;padding:5px 4px;background:var(--surface2);color:var(--text);border:1px solid var(--border);border-radius:4px;font-size:11px;font-weight:600;cursor:pointer;font-family:inherit">Nutzer</button>
               </form>
@@ -437,7 +437,7 @@
 <div class="view-as-banner">
   <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap">
     <span>Ansicht: <strong>{{ _va_entity.get('name','?') }}</strong> · {{ session.view_as_role }}</span>
-    <form method="post" action="{{ url_for('view_as') }}" style="display:inline-flex;align-items:center;gap:6px" onclick="event.stopPropagation()">
+    <form method="post" action="{{ url_for('view_as') }}" target="_blank" style="display:inline-flex;align-items:center;gap:6px" onclick="event.stopPropagation()">
       <select name="entity_id_filter" id="va-entity" onchange="filterVaUsers(this.value)" style="font-size:11px;padding:2px 6px;border-radius:4px;border:1px solid #F59E0B;background:rgba(255,255,255,.6);color:#92400E;font-family:inherit;outline:none">
         <option value="">— Praxis —</option>
         {% for e in all_entities | sort(attribute='name') %}
