@@ -2,6 +2,7 @@
 {% block title %}Praxis-Radar — Übersicht{% endblock %}
 
 {% block head %}
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lora:wght@400;600&display=swap">
 <style>
   /* Legend bar right-side controls */
   .search-toggle { margin-left: auto; display: flex; align-items: center; gap: 6px; }
@@ -40,19 +41,33 @@
   .sec-tab:hover { color: var(--text); background: var(--surface); }
   .sec-tab.active { background: var(--surface); color: var(--text); font-weight: 600; border-color: var(--border); border-bottom-color: var(--surface); z-index: 1; }
 
+  /* Greeting Strip */
+  .greeting-strip { background: var(--surface); border-bottom: 1px solid var(--border); padding: 20px max(32px, env(safe-area-inset-left,0px)); }
+  .greeting-inner { max-width: 1200px; margin: 0 auto; }
+  .greeting-label { font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: .09em; color: var(--faint); margin-bottom: 3px; }
+  .greeting-name { font-family: "Lora", Georgia, serif; font-size: 22px; font-weight: 600; line-height: 1.2; color: var(--text); margin: 0; }
+  .greeting-status { font-size: 12px; color: var(--muted); margin: 4px 0 0; }
+  .greeting-status strong { color: var(--s-action); font-weight: 600; }
+
   /* Combined legend bar */
   .legend-bar { background: var(--surface); border-bottom: 1px solid var(--border); }
-  .legend-inner { max-width: 1200px; margin: 0 auto; padding: 0 32px; display: flex; align-items: center; gap: 20px; height: 44px; flex-wrap: nowrap; }
-  .legend-item { display: inline-flex; align-items: center; gap: 7px; font-size: 12px; font-weight: 700; letter-spacing: .07em; text-transform: uppercase; color: var(--muted); white-space: nowrap; cursor: pointer; user-select: none; transition: opacity .15s, color .15s; }
-  .legend-item:hover { color: var(--text); }
-  .legend-item.prio-active { color: var(--text); }
-  .legend-item.prio-dimmed { opacity: .3; }
+  .legend-inner { max-width: 1200px; margin: 0 auto; padding: 0 32px; display: flex; align-items: center; gap: 20px; height: 56px; flex-wrap: nowrap; }
+  /* Prio-Kreise in der Legende */
+  .prio-circles { display: flex; align-items: center; gap: 0; flex-shrink: 0; }
+  .prio-circle-item { display: flex; align-items: center; gap: 10px; padding: 8px 14px; border-radius: 8px; cursor: pointer; user-select: none; transition: background .15s; }
+  .prio-circle-item:hover { background: var(--surface2); }
+  .prio-circle-item.prio-active { background: var(--surface2); }
+  .prio-circle-item.prio-dimmed { opacity: .3; }
+  .prio-ring { width: 36px; height: 36px; border-radius: 50%; border: 2.5px solid var(--border); display: flex; align-items: center; justify-content: center; font-size: 14px; font-weight: 700; flex-shrink: 0; transition: border-color .15s; font-variant-numeric: tabular-nums; }
+  .prio-circle-item.muss  .prio-ring { border-color: var(--s-action);    color: var(--s-action); }
+  .prio-circle-item.sollte .prio-ring { border-color: var(--s-announced); color: var(--s-announced); }
+  .prio-circle-item.kann  .prio-ring { border-color: var(--s-active);    color: var(--s-active); }
+  .prio-circle-label { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .07em; color: var(--muted); }
+  .prio-circles-sep { width: 1px; height: 24px; background: var(--border); margin: 0 2px; flex-shrink: 0; }
   /* filter chips */
   .filter-chip { display: inline-flex; align-items: center; gap: 4px; background: none; border: 1px solid var(--border); border-radius: 5px; padding: 4px 9px; font-size: 11px; font-weight: 600; color: var(--muted); cursor: pointer; white-space: nowrap; transition: all .15s; font-family: inherit; }
   .filter-chip.active { background: var(--navy); color: #fff; border-color: var(--navy); }
   .filter-chip:hover:not(.active) { border-color: var(--text); color: var(--text); }
-  .legend-dot { width: 9px; height: 9px; border-radius: 50%; flex-shrink: 0; }
-  .legend-count { font-size: 13px; font-weight: 700; font-variant-numeric: tabular-nums; color: var(--text); margin-left: 1px; }
   .legend-sep { width: 1px; height: 16px; background: var(--border); flex-shrink: 0; }
   @media (max-width: 640px) {
     .legend-bar { height: auto; }
@@ -238,11 +253,13 @@
   .card.open .todo-btn-wrap { display: block; }
   .chevron { font-size: 9px; color: var(--faint); transition: transform .2s; opacity: .5; }
   .card.open .chevron { transform: rotate(180deg); }
-  /* Multifunktions-Button oben rechts */
-  .card-actions-btn { position: relative; display: inline-flex; align-items: center; justify-content: center; min-width: 52px; padding: 3px 9px; border-radius: 4px; white-space: nowrap; flex-shrink: 0; background: none; border: 1px solid var(--border); color: var(--muted); cursor: pointer; font-family: inherit; transition: all .15s; }
-  .card-actions-btn:hover { border-color: var(--navy); color: var(--navy); }
-  .card-actions-btn.has-todo { border-color: var(--navy); color: var(--navy); }
-  .todo-count-circle { position: absolute; top: -5px; right: -5px; background: var(--navy); color: #fff; border-radius: 50%; font-size: 8px; font-weight: 700; min-width: 14px; height: 14px; display: flex; align-items: center; justify-content: center; padding: 0 2px; letter-spacing: 0; }
+  /* Multifunktions-Button — vertikale Punkte, Opacity-Mechanik */
+  .card-actions-btn { position: relative; display: inline-flex; align-items: center; justify-content: center; width: 28px; height: 28px; border-radius: 6px; flex-shrink: 0; background: none; border: none; color: var(--faint); cursor: pointer; font-family: inherit; transition: background .15s, color .15s, opacity .15s; opacity: .3; }
+  .card:hover .card-actions-btn { opacity: .65; }
+  .card-actions-btn:hover, .card-actions-btn.open { opacity: 1; background: var(--surface2); color: var(--navy); }
+  .card-actions-btn.has-todo { opacity: .65; }
+  .card:hover .card-actions-btn.has-todo { opacity: 1; }
+  .todo-count-circle { position: absolute; top: -4px; right: -4px; background: var(--navy); color: #fff; border-radius: 50%; font-size: 8px; font-weight: 700; min-width: 14px; height: 14px; display: flex; align-items: center; justify-content: center; padding: 0 2px; letter-spacing: 0; }
   .card-actions-menu { display: none; position: absolute; top: calc(100% + 4px); right: 0; z-index: 400; background: var(--surface); border: 1px solid var(--border); border-radius: 7px; box-shadow: 0 4px 16px rgba(0,0,0,.13); min-width: 160px; overflow: hidden; }
   .card-actions-btn.open .card-actions-menu { display: block; }
   .card-actions-item { display: block; width: 100%; text-align: left; padding: 9px 14px; font-size: 12px; color: var(--text); background: none; border: none; cursor: pointer; font-family: inherit; transition: background .1s; white-space: nowrap; }
@@ -277,18 +294,6 @@
 
 {% block content %}
 
-{# Section tabs above legend — only for superadmin when >1 section #}
-{% if session.role == "superadmin" and sections | length > 1 %}
-<div class="sec-tabs-wrap">
-  <div class="sec-tabs">
-    <button class="sec-tab active" data-sec="all" onclick="filterSec(this)">Alle</button>
-    {% for sec in sections %}
-    <button class="sec-tab" data-sec="{{ sec.id }}" onclick="filterSec(this)">{{ sec.name }}</button>
-    {% endfor %}
-  </div>
-</div>
-{% endif %}
-
 {%- if session.role in ('admin', 'user') %}
 <div class="welcome-banner" id="welcome-banner">
   <div class="welcome-head" onclick="toggleWelcome()">
@@ -306,24 +311,35 @@
 </div>
 {%- endif %}
 
+{# Greeting Strip #}
+<div class="greeting-strip">
+  <div class="greeting-inner">
+    <div class="greeting-label" id="greeting-label"></div>
+    <h1 class="greeting-name" id="greeting-name">Willkommen.</h1>
+    <p class="greeting-status" id="greeting-status"></p>
+  </div>
+</div>
+
 {# Legend bar with counts + search icon #}
 <div class="legend-bar">
   <div class="legend-inner">
     <div class="legend-row-counts">
-      <span class="legend-item" id="legend-muss" onclick="togglePrio('muss')" title="Nur Muss-Signale anzeigen">
-        <span class="legend-dot" style="background:var(--s-action)"></span>
-        Muss <span class="legend-count" id="count-muss">{{ prio_counts.muss }}</span>
-      </span>
-      <div class="legend-sep"></div>
-      <span class="legend-item" id="legend-sollte" onclick="togglePrio('sollte')" title="Nur Soll-Signale anzeigen">
-        <span class="legend-dot" style="background:var(--s-announced)"></span>
-        Soll <span class="legend-count" id="count-sollte">{{ prio_counts.sollte }}</span>
-      </span>
-      <div class="legend-sep"></div>
-      <span class="legend-item" id="legend-kann" onclick="togglePrio('kann')" title="Nur Kann-Signale anzeigen">
-        <span class="legend-dot" style="background:var(--s-active)"></span>
-        Kann <span class="legend-count" id="count-kann">{{ prio_counts.kann }}</span>
-      </span>
+      <div class="prio-circles">
+        <div class="prio-circle-item muss" id="legend-muss" onclick="togglePrio('muss')" title="Nur Muss-Signale anzeigen">
+          <div class="prio-ring"><span id="count-muss">{{ prio_counts.muss }}</span></div>
+          <span class="prio-circle-label">Muss</span>
+        </div>
+        <div class="prio-circles-sep"></div>
+        <div class="prio-circle-item sollte" id="legend-sollte" onclick="togglePrio('sollte')" title="Nur Soll-Signale anzeigen">
+          <div class="prio-ring"><span id="count-sollte">{{ prio_counts.sollte }}</span></div>
+          <span class="prio-circle-label">Soll</span>
+        </div>
+        <div class="prio-circles-sep"></div>
+        <div class="prio-circle-item kann" id="legend-kann" onclick="togglePrio('kann')" title="Nur Kann-Signale anzeigen">
+          <div class="prio-ring"><span id="count-kann">{{ prio_counts.kann }}</span></div>
+          <span class="prio-circle-label">Kann</span>
+        </div>
+      </div>
       <button class="info-btn" onclick="document.getElementById('prio-info').classList.add('open')" title="Hinweis zur Einstufung">ⓘ</button>
     </div>
     <div class="legend-row-controls">
@@ -434,7 +450,7 @@
           {% if session.get('role') in ('admin', 'superadmin') %}
           {% set _tc = signal_ids_with_todos.get(s.id, 0) %}
           <div class="card-actions-btn {% if _tc > 0 %}has-todo{% endif %}" onclick="event.stopPropagation();toggleCardActions(this)" title="Kartenaktionen">
-            <svg width="11" height="11" viewBox="0 0 11 11" fill="none" xmlns="http://www.w3.org/2000/svg" style="display:block"><circle cx="2" cy="5.5" r="1.3" fill="currentColor"/><circle cx="5.5" cy="5.5" r="1.3" fill="currentColor"/><circle cx="9" cy="5.5" r="1.3" fill="currentColor"/></svg>
+            <svg width="12" height="12" viewBox="0 0 12 12" fill="currentColor" style="display:block"><circle cx="6" cy="1.5" r="1.3"/><circle cx="6" cy="6" r="1.3"/><circle cx="6" cy="10.5" r="1.3"/></svg>
             {% if _tc > 0 %}<span class="todo-count-circle">{{ _tc }}</span>{% endif %}
             <div class="card-actions-menu" onclick="event.stopPropagation()">
               <button class="card-actions-item" onclick="openTodoFromCard(this.closest('.card-actions-btn'))">Todo anlegen{% if _tc > 0 %} <span style="color:var(--muted);font-size:10px">({{ _tc }})</span>{% endif %}</button>
@@ -564,6 +580,33 @@
 </main>
 
 <script>
+// Greeting Strip
+(function() {
+  var now = new Date();
+  var h = now.getHours();
+  var greet = h < 12 ? 'Guten Morgen' : h < 18 ? 'Guten Tag' : 'Guten Abend';
+  var days = ['Sonntag','Montag','Dienstag','Mittwoch','Donnerstag','Freitag','Samstag'];
+  var months = ['Januar','Februar','März','April','Mai','Juni','Juli','August','September','Oktober','November','Dezember'];
+  var label = document.getElementById('greeting-label');
+  var name  = document.getElementById('greeting-name');
+  var status = document.getElementById('greeting-status');
+  if (label) label.textContent = days[now.getDay()] + ', ' + now.getDate() + '. ' + months[now.getMonth()];
+  {% if current_user and current_user.name %}
+  var firstName = {{ current_user.name | tojson }}.split(' ')[0];
+  if (name) name.textContent = greet + ', ' + firstName + '.';
+  {% else %}
+  if (name) name.textContent = greet + '.';
+  {% endif %}
+  var mustCount = {{ prio_counts.muss }};
+  if (status) {
+    if (mustCount > 0) {
+      status.innerHTML = '<strong>' + mustCount + ' Muss-Signal' + (mustCount !== 1 ? 'e' : '') + '</strong> ohne angelegte Aufgabe. Zuletzt aktualisiert: heute.';
+    } else {
+      status.textContent = 'Alle Signale im Blick. Zuletzt aktualisiert: heute.';
+    }
+  }
+})();
+
 let _activeSec       = 'all';
 let _activeCats      = new Set(); // empty = alle
 let _activePrio      = new Set(); // empty = alle
