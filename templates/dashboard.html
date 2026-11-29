@@ -88,8 +88,13 @@
   }
   @media (min-width: 641px) {
     .legend-row-counts, .legend-row-controls { display: contents; }
-    .mobile-search-btn { display: none !important; }
   }
+
+  /* Mobile-only Elemente: auf Desktop standardmäßig versteckt */
+  .mobile-search-btn { display: none; }
+  .mobile-search-row { display: none; }
+  /* Mobile-Header-Block: auf Desktop keine eigenen Styles */
+  .mobile-hdr-block { background: transparent; border-bottom: none; }
 
   /* ── Mobile Header Block (Greeting + Legend) ───────────────────── */
   @media (max-width: 760px) {
