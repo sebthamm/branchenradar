@@ -172,6 +172,25 @@ PRAXIS_BUNDESLAENDER = [
     "Rheinland-Pfalz","Saarland","Sachsen","Sachsen-Anhalt",
     "Schleswig-Holstein","Thueringen",
 ]
+# Mapping Langname (wie im Praxisprofil gespeichert) -> 2-Letter-Code (wie in Signal-Tagging)
+_BL_NAME_TO_CODE = {
+    "Baden-Wuerttemberg": "BW", "Baden-Württemberg": "BW",
+    "Bayern": "BY",
+    "Berlin": "BE",
+    "Brandenburg": "BB",
+    "Bremen": "HB",
+    "Hamburg": "HH",
+    "Hessen": "HE",
+    "Mecklenburg-Vorpommern": "MV",
+    "Niedersachsen": "NI",
+    "Nordrhein-Westfalen": "NW",
+    "Rheinland-Pfalz": "RP",
+    "Saarland": "SL",
+    "Sachsen": "SN",
+    "Sachsen-Anhalt": "ST",
+    "Schleswig-Holstein": "SH",
+    "Thueringen": "TH", "Thüringen": "TH",
+}
 _QUELLEN_FILTER = {
     "zahnarzt":  {"KZBV", "BMG", "GBA"},
     "allgemein": {"KBV", "GKV-SV", "BMG", "GBA"},
@@ -1257,15 +1276,47 @@ def dashboard():
     else:
         _entity_hidden_ids = set()
 
+    # Beta-Modus: alle Signale anzeigen (inkl. gefilterter), gesteuert per ?alle=1
+    _show_all = request.args.get("alle") == "1" and role != "superadmin"
+
     # Praxisprofil-Filter (Fachrichtung)
+    import copy as _copy_pre
     if role != "superadmin" and entity_id:
         entity_obj = get_entity(entity_id)
         if entity_obj:
             profil = entity_obj.get("praxis_profil") or {}
             fach = profil.get("fachrichtung")
             if fach and fach in _QUELLEN_FILTER:
-                signals = [s for s in signals
-                           if _signal_relevant_fachrichtung(s, fach)]
+                if _show_all:
+                    for i, s in enumerate(signals):
+                        if not _signal_relevant_fachrichtung(s, fach):
+                            sc = _copy_pre.copy(s)
+                            sc["_gefiltert_grund"] = sc.get("_gefiltert_grund", []) + ["Fachrichtung"]
+                            signals[i] = sc
+                else:
+                    signals = [s for s in signals
+                               if _signal_relevant_fachrichtung(s, fach)]
+
+    # Bundesland-Filter: Signale mit bundeslaender=[] sind bundesweit (immer sichtbar).
+    # Signale mit Codes sind nur sichtbar, wenn die Entity im gleichen Bundesland ist.
+    if role != "superadmin" and entity_id:
+        _bl_entity = get_entity(entity_id)
+        if _bl_entity:
+            _bl_profil = _bl_entity.get("praxis_profil") or {}
+            _entity_bl_name = _bl_profil.get("bundesland")  # Langname wie "Nordrhein-Westfalen"
+            _entity_bl_code = _BL_NAME_TO_CODE.get(_entity_bl_name) if _entity_bl_name else None
+            if _entity_bl_code:
+                if _show_all:
+                    for i, s in enumerate(signals):
+                        if s.get("bundeslaender") and _entity_bl_code not in s["bundeslaender"]:
+                            s = _copy_pre.copy(s)
+                            bl_names = "/".join(s["bundeslaender"])
+                            s["_gefiltert_grund"] = s.get("_gefiltert_grund", []) + ["Region: " + bl_names]
+                            signals[i] = s
+                else:
+                    signals = [s for s in signals
+                               if not s.get("bundeslaender")
+                               or _entity_bl_code in s.get("bundeslaender", [])]
 
     # For "user" role: additionally filter by team categories
     if role == "user" and entity_id:
@@ -1353,6 +1404,7 @@ def dashboard():
         handlungszeitpunkt_labels=HANDLUNGSZEITPUNKT_LABELS,
         aufwand_labels=AUFWAND_LABELS,
         sections=visible_sections, sec_map=sec_map, sec_counts=sec_counts,
+        show_all=_show_all,
         now=datetime.now().strftime("%d. %B %Y, %H:%M"),
         total=len(signals),
     )

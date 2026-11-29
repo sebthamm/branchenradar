@@ -14,6 +14,9 @@
   .ctrl-btn:hover { border-color: var(--navy); color: var(--text); }
   .ctrl-btn.active { border-color: var(--navy); color: var(--navy); background: var(--surface2); }
   .ctrl-btn.open { border-color: var(--navy); color: var(--text); }
+  .card.gefiltert { opacity: 0.5; }
+  .card.gefiltert:hover { opacity: 0.8; }
+  .gefiltert-badge { display: inline-flex; align-items: center; gap: 4px; font-size: 10px; color: var(--muted); background: var(--surface2); border: 1px solid var(--border); border-radius: 10px; padding: 2px 7px; margin-top: 6px; }
   .ctrl-chevron { font-size: 8px; opacity: .5; transition: transform .2s; }
   .ctrl-btn.open .ctrl-chevron { transform: rotate(180deg); }
   .ctrl-badge { background: var(--navy); color: #fff; border-radius: 99px; padding: 1px 6px; font-size: 10px; font-weight: 700; }
@@ -420,6 +423,12 @@
             <span class="kat-option-label">Verborgen</span>
           </label>
           {% endif %}
+          {% if session.get('role') != 'superadmin' %}
+          <label class="kat-option" onclick="event.stopPropagation(); window.location='{{ url_for('dashboard', alle=('0' if show_all else '1')) }}'">
+            <input type="checkbox" {% if show_all %}checked{% endif %} onclick="event.preventDefault()">
+            <span class="kat-option-label">Gefilterte anzeigen</span>
+          </label>
+          {% endif %}
         </div>
       </div>
 
@@ -451,6 +460,14 @@
   </div>
 </div>
 
+{% if show_all %}
+<div style="background:var(--surface2);border-bottom:1px solid var(--border);padding:8px 20px;font-size:12px;color:var(--muted);display:flex;align-items:center;gap:8px">
+  <svg width="13" height="13" viewBox="0 0 13 13" fill="none"><circle cx="6.5" cy="6.5" r="5.5" stroke="currentColor" stroke-width="1.3"/><path d="M6.5 4v3M6.5 8.5v.3" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/></svg>
+  Beta-Modus: Alle Signale sichtbar, gedimmte wurden für deine Praxis herausgefiltert.
+  <a href="{{ url_for('dashboard') }}" style="color:var(--navy);text-decoration:none;font-weight:600">Zurück zur Normalansicht</a>
+</div>
+{% endif %}
+
 <main class="main">
 
   {% set prio_labels_map = {'muss': 'Muss', 'sollte': 'Soll', 'kann': 'Kann'} %}
@@ -466,7 +483,7 @@
   {% set hzpunkt = handlungszeitpunkt_labels.get(s.get('handlungszeitpunkt',''), '') %}
   {% set aufwand = aufwand_labels.get(s.get('aufwand',''), '') %}
   {% set _var = s.get('handlungs_varianten') %}
-  <div class="card"
+  <div class="card{% if s.get('_gefiltert_grund') %} gefiltert{% endif %}"
        data-sig-id="{{ s.id }}"
        data-cat="{{ s.category }}"
        data-prio="{{ prio }}"
@@ -541,6 +558,16 @@
       </div>
 
       <div class="card-title">{{ s.title }}</div>
+      {% if s.get('_gefiltert_grund') %}
+      <div>
+        {% for grund in s.get('_gefiltert_grund', []) %}
+        <span class="gefiltert-badge">
+          <svg width="9" height="9" viewBox="0 0 9 9" fill="none"><circle cx="4.5" cy="4.5" r="4" stroke="currentColor" stroke-width="1"/><path d="M4.5 3v2.5M4.5 6.5v.2" stroke="currentColor" stroke-width="1" stroke-linecap="round"/></svg>
+          Gefiltert: {{ grund }}
+        </span>
+        {% endfor %}
+      </div>
+      {% endif %}
 
       <div class="card-meta-row" style="margin-top:6px;margin-bottom:10px">
         {% if s.deadline %}<span class="card-deadline">⏱ Bis {{ s.deadline }}</span>{% endif %}
