@@ -27,7 +27,9 @@
       "Bash(curl *)",
       "Bash(sed *)",
       "Bash(echo *)",
-      "Bash(bash deploy.sh)"
+      "Bash(bash deploy.sh)",
+      "Bash(& \"C:\\Program Files\\Git\\bin\\bash.exe\" deploy.sh)",
+      "Bash(git push*)"
     ]
   }
 }
