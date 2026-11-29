@@ -731,11 +731,25 @@ function toggleCardActions(btn) {
   document.querySelectorAll('.card-actions-menu.open').forEach(function(m){ m.classList.remove('open'); });
   document.querySelectorAll('.card-actions-btn.open').forEach(function(b){ b.classList.remove('open'); });
   if (!isOpen && menu) {
-    // position fixed below button, right-aligned
     var r = btn.getBoundingClientRect();
+    var menuW = 170; // min-width estimate
+    // Try right-aligned first; if it would go off-screen left, left-align instead
+    var rightEdge = window.innerWidth - r.right;
+    var leftPos   = r.right - menuW;
     menu.style.top  = (r.bottom + 4) + 'px';
-    menu.style.left = 'auto';
-    menu.style.right = (window.innerWidth - r.right) + 'px';
+    if (leftPos >= 8) {
+      menu.style.left  = 'auto';
+      menu.style.right = Math.max(0, rightEdge) + 'px';
+    } else {
+      // not enough room on left — align to left edge of button, clamp to screen
+      menu.style.right = 'auto';
+      menu.style.left  = Math.max(8, r.left) + 'px';
+    }
+    // Keep inside vertical viewport too
+    var viewH = window.innerHeight;
+    if (r.bottom + 4 + 80 > viewH) {
+      menu.style.top = Math.max(8, r.top - 80 - 4) + 'px';
+    }
     menu.classList.add('open');
     btn.classList.add('open');
   }
