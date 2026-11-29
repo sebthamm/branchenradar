@@ -1854,7 +1854,7 @@ def signal_delete(sig_id):
 # ── ToDos ─────────────────────────────────────────────────────────────────────
 
 @app.route("/todos/<todo_id>/set-status", methods=["POST"])
-@role_required("admin", "superadmin")
+@role_required("admin", "superadmin", "user")
 def todo_set_status(todo_id):
     status = request.form.get("status", "").strip()
     if status not in ("offen", "in_bearbeitung", "erledigt", "archiviert"):
@@ -1994,7 +1994,7 @@ def _diff_snapshot(snapshot, sig_obj):
     return diffs
 
 @app.route("/todos/new", methods=["POST"])
-@role_required("admin", "superadmin")
+@role_required("admin", "superadmin", "user")
 def todo_new():
     uid = session.get("user_id")
     eid = session.get("entity_id")
