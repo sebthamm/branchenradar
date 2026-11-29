@@ -101,24 +101,31 @@
     /* Welcome banner verstecken */
     .welcome-banner { display: none !important; }
 
-    /* Greeting + Legend: beige wie Landing Page, oranger Trennstrich unten */
+    /* Farbzonen Mobile (von oben nach unten):
+       System + Logo → beige (base.html)
+       Greeting Strip → weiß
+       Prio-Kreise (counts) → beige, orangener Strich darunter
+       Buttons + Signale → weiß */
     .mobile-hdr-block {
       background: var(--bg);
-      border-bottom: 2px solid var(--s-announced);
+      border-bottom: none;
     }
 
-    /* Greeting Strip auf Mobile: normale Farben */
+    /* Greeting Strip auf Mobile: weiß */
     .mobile-hdr-block .greeting-strip {
-      background: transparent;
+      background: var(--surface);
       border-bottom: none;
       padding: 16px 16px 12px;
     }
 
-    /* Prio-Kreise: normale Farben, kein Überschreiben nötig */
+    /* Legend: beige Hintergrund, kein eigener Rahmen */
     .mobile-hdr-block .legend-bar { background: transparent; border-bottom: none; }
 
-    /* Trennlinie zwischen counts und controls: normaler Border */
-    .mobile-hdr-block .legend-row-controls { border-top-color: var(--border); }
+    /* Prio-Kreise-Zeile: oranger Trennstrich nach unten */
+    .mobile-hdr-block .legend-row-counts { border-bottom: 2px solid var(--s-announced); }
+
+    /* Buttons-Zeile: weiß, kein doppelter Strich */
+    .mobile-hdr-block .legend-row-controls { background: var(--surface); border-top: none; }
     .mobile-hdr-block .result-count { display: none; }
 
     /* Prio-Kreise: je ein Drittel, damit sie mit den Buttons fluchten */
@@ -174,7 +181,7 @@
     .mobile-search-row {
       display: none;
       padding: 0 16px 10px;
-      background: var(--bg);
+      background: var(--surface);
     }
     .mobile-search-row.open { display: block; }
     .mobile-search-row input {
@@ -868,7 +875,8 @@
   var label = document.getElementById('greeting-label');
   var name  = document.getElementById('greeting-name');
   var status = document.getElementById('greeting-status');
-  if (label) label.textContent = days[now.getDay()];
+  var dateStr = days[now.getDay()] + ', ' + now.getDate() + '. ' + months[now.getMonth()] + ' ' + now.getFullYear();
+  if (label) label.textContent = dateStr;
   {% set _greet_name = session.get('view_as_name') or session.get('name') %}
   {% if _greet_name %}
   var firstName = {{ _greet_name | tojson }}.split(' ')[0];
@@ -877,12 +885,11 @@
   if (name) name.textContent = greet + '.';
   {% endif %}
   var mustCount = {{ prio_counts.muss }};
-  var dateStr = now.getDate() + '. ' + months[now.getMonth()] + ' ' + now.getFullYear();
   if (status) {
     if (mustCount > 0) {
-      status.innerHTML = dateStr + ' &mdash; <strong>' + mustCount + ' Muss-Signal' + (mustCount !== 1 ? 'e' : '') + '</strong> ohne angelegte Aufgabe. Zuletzt aktualisiert: heute.';
+      status.innerHTML = '<strong>' + mustCount + ' Muss-Signal' + (mustCount !== 1 ? 'e' : '') + '</strong> ohne angelegte Aufgabe. Zuletzt aktualisiert: heute.';
     } else {
-      status.textContent = dateStr + ' — Alle Signale im Blick. Zuletzt aktualisiert: heute.';
+      status.textContent = 'Alle Signale im Blick. Zuletzt aktualisiert: heute.';
     }
   }
 })();
