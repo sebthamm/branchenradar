@@ -89,6 +89,21 @@
   .sig-ctx-sources { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 2px; }
   .sig-ctx-src { font-size: 11px; background: var(--border); border-radius: 3px; padding: 2px 6px; color: var(--muted); }
 
+  /* Signal-Update-Badge */
+  .sig-update-badge { display: inline-flex; align-items: center; gap: 5px; font-size: 10px; font-weight: 600; color: var(--muted); background: none; border: 1px solid var(--border); border-radius: 10px; padding: 2px 8px; cursor: pointer; font-family: inherit; margin-top: 4px; transition: border-color .15s, color .15s; }
+  .sig-update-badge:hover { border-color: var(--navy); color: var(--navy); }
+  .sig-update-panel { margin-top: 8px; padding: 10px 12px; background: var(--surface2); border-radius: 6px; border-left: 2px solid var(--border); }
+  .sig-update-title { font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; color: var(--faint); margin-bottom: 8px; }
+  .sig-update-row { margin-bottom: 8px; }
+  .sig-update-field { font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); display: block; margin-bottom: 2px; }
+  .sig-update-vals { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+  .sig-update-old { font-size: 11px; color: var(--faint); background: var(--border); border-radius: 4px; padding: 4px 7px; position: relative; }
+  .sig-update-old::before { content: "Vorher"; font-size: 9px; font-weight: 700; text-transform: uppercase; display: block; color: var(--faint); margin-bottom: 2px; }
+  .sig-update-new { font-size: 11px; color: var(--text); background: color-mix(in srgb, var(--navy) 8%, var(--surface2)); border-radius: 4px; padding: 4px 7px; border: 1px solid color-mix(in srgb, var(--navy) 20%, transparent); }
+  .sig-update-new::before { content: "Jetzt"; font-size: 9px; font-weight: 700; text-transform: uppercase; display: block; color: var(--navy); margin-bottom: 2px; }
+  .sig-update-refresh { font-size: 11px; font-weight: 600; color: var(--navy); background: none; border: 1px solid var(--navy); border-radius: 5px; padding: 4px 10px; cursor: pointer; font-family: inherit; transition: background .15s; }
+  .sig-update-refresh:hover { background: var(--navy); color: #fff; }
+
   /* Done-with-comment modal */
   .done-modal-backdrop { display:none; position:fixed; inset:0; background:rgba(0,0,0,.4); z-index:600; align-items:center; justify-content:center; }
   .done-modal-backdrop.open { display:flex; }
@@ -102,12 +117,39 @@
 </style>
 {% endblock %}
 {% macro signal_ctx(t, sig) %}
+{% set snap = t.get('_signal_snapshot') or {} %}
 {% set s = sig or {} %}
-{% set has_summary  = s.get('summary')  or t.get('signal_summary') %}
-{% set has_action   = s.get('action')   or t.get('signal_action') %}
-{% set has_sources  = s.get('sources')  or t.get('signal_sources') %}
-{% set has_prio     = s.get('priority') or t.get('signal_priority') %}
-{% set has_date     = s.get('date')     or t.get('signal_date') %}
+{% set has_summary  = snap.get('summary')  or s.get('summary') %}
+{% set has_action   = s.get('action') %}
+{% set has_sources  = snap.get('sources')  or s.get('sources') %}
+{% set has_prio     = snap.get('priority') or s.get('priority') %}
+{% set has_date     = snap.get('date')     or s.get('date') %}
+{% set diffs = sig_diffs.get(t.id, []) %}
+
+{# Update-Badge #}
+{% if diffs %}
+<button type="button" class="sig-update-badge" onclick="toggleUpdatePanel(this)" title="Signal wurde aktualisiert – klicken für Details">
+  <svg width="10" height="10" viewBox="0 0 10 10" fill="none"><circle cx="5" cy="5" r="4.5" stroke="currentColor" stroke-width="1"/><path d="M5 2.5v3M5 7v.3" stroke="currentColor" stroke-width="1" stroke-linecap="round"/></svg>
+  Signal aktualisiert
+</button>
+<div class="sig-update-panel" style="display:none">
+  <div class="sig-update-title">Was hat sich geändert?</div>
+  {% for d in diffs %}
+  <div class="sig-update-row">
+    <span class="sig-update-field">{{ d.label }}</span>
+    <div class="sig-update-vals">
+      <div class="sig-update-old">{{ d.old if d.old is not none else '–' }}</div>
+      <div class="sig-update-new">{{ d.new if d.new is not none else '–' }}</div>
+    </div>
+  </div>
+  {% endfor %}
+  <form method="post" action="/todos/{{ t.id }}/refresh-snapshot" style="margin-top:8px">
+    <input type="hidden" name="next" value="{{ request.path }}">
+    <button type="submit" class="sig-update-refresh">Snapshot aktualisieren</button>
+  </form>
+</div>
+{% endif %}
+
 {% if has_summary or has_action or has_sources %}
 <button type="button" class="sig-ctx-toggle" onclick="toggleCtx(this)">
   <span class="arrow">▶</span> Signal-Kontext
@@ -408,6 +450,11 @@ document.addEventListener('keydown', e => { if (e.key === 'Escape') closeDoneMod
 function toggleCtx(btn) {
   btn.classList.toggle('open');
   btn.nextElementSibling.classList.toggle('open');
+}
+function toggleUpdatePanel(btn) {
+  var panel = btn.nextElementSibling;
+  var open = panel.style.display !== 'none';
+  panel.style.display = open ? 'none' : 'block';
 }
 </script>
 {% endblock %}

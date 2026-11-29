@@ -1951,10 +1951,47 @@ def todos():
     today      = datetime.now().strftime("%Y-%m-%d")
     entity_obj = get_entity(eff_eid) or {}
     entity_teams = entity_obj.get("teams", [])
+
+    # Signal-Update-Erkennung: Snapshot mit aktuellem Signal vergleichen
+    sig_diffs = {}  # {todo_id: [diffs]}
+    for t in my_todos:
+        snapshot = t.get("_signal_snapshot")
+        sid = t.get("signal_id")
+        if snapshot and sid and sid in sig_map:
+            diffs = _diff_snapshot(snapshot, sig_map[sid])
+            if diffs:
+                sig_diffs[t["id"]] = diffs
+
     return render_template("todos.html",
         todos=my_todos, sig_map=sig_map, user_map=user_map,
         categories=cats, today=today, entity_users=all_users,
-        role=eff_role, current_user_id=uid, entity_teams=entity_teams)
+        role=eff_role, current_user_id=uid, entity_teams=entity_teams,
+        sig_diffs=sig_diffs)
+
+_SNAPSHOT_FIELDS = [
+    ("title",               "Titel"),
+    ("summary",             "Zusammenfassung"),
+    ("priority",            "Priorität"),
+    ("category",            "Kategorie"),
+    ("date",                "Datum"),
+    ("entwicklungsstand",   "Entwicklungsstand"),
+    ("handlungszeitpunkt",  "Handlungszeitpunkt"),
+    ("handlungs_varianten", "Handlungsvarianten"),
+    ("sources",             "Quellen"),
+]
+
+def _make_signal_snapshot(sig_obj):
+    return {f: sig_obj.get(f) for f, _ in _SNAPSHOT_FIELDS}
+
+def _diff_snapshot(snapshot, sig_obj):
+    """Return list of {field, label, old, new} for changed fields."""
+    diffs = []
+    for f, label in _SNAPSHOT_FIELDS:
+        old = snapshot.get(f)
+        new = sig_obj.get(f)
+        if old != new:
+            diffs.append({"field": f, "label": label, "old": old, "new": new})
+    return diffs
 
 @app.route("/todos/new", methods=["POST"])
 @role_required("admin", "superadmin")
@@ -1970,14 +2007,7 @@ def todo_new():
     if sig_id:
         sig_obj = next((s for s in load_signal_final().get("signals", []) if s["id"] == sig_id), None)
         if sig_obj:
-            sig_snapshot = {
-                "signal_summary":  sig_obj.get("summary", ""),
-                "signal_action":   sig_obj.get("action", ""),
-                "signal_sources":  sig_obj.get("sources", []),
-                "signal_date":     sig_obj.get("date", ""),
-                "signal_category": sig_obj.get("category", ""),
-                "signal_priority": sig_obj.get("priority", ""),
-            }
+            sig_snapshot = {"_signal_snapshot": _make_signal_snapshot(sig_obj)}
     todo = {
         "id":              str(uuid.uuid4()),
         "signal_id":       sig_id,
@@ -2010,6 +2040,20 @@ def todo_new():
     todos.append(todo)
     save_todos(todos)
     flash("ToDo angelegt.", "success")
+    return redirect(request.form.get("next") or url_for("todos"))
+
+@app.route("/todos/<todo_id>/refresh-snapshot", methods=["POST"])
+@role_required("admin", "superadmin")
+def todo_refresh_snapshot(todo_id):
+    todos = load_todos()
+    sig_map = {s["id"]: s for s in load_signal_final().get("signals", [])}
+    for t in todos:
+        if t["id"] == todo_id:
+            sid = t.get("signal_id")
+            if sid and sid in sig_map:
+                t["_signal_snapshot"] = _make_signal_snapshot(sig_map[sid])
+            break
+    save_todos(todos)
     return redirect(request.form.get("next") or url_for("todos"))
 
 @app.route("/todos/<todo_id>/assign", methods=["POST"])
