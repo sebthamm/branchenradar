@@ -615,8 +615,9 @@
   var name  = document.getElementById('greeting-name');
   var status = document.getElementById('greeting-status');
   if (label) label.textContent = days[now.getDay()] + ', ' + now.getDate() + '. ' + months[now.getMonth()];
-  {% if session.get('name') %}
-  var firstName = {{ session.get('name') | tojson }}.split(' ')[0];
+  {% set _greet_name = session.get('view_as_name') or session.get('name') %}
+  {% if _greet_name %}
+  var firstName = {{ _greet_name | tojson }}.split(' ')[0];
   if (name) name.textContent = greet + ', ' + firstName + '.';
   {% else %}
   if (name) name.textContent = greet + '.';
