@@ -8,22 +8,27 @@
   .search-toggle { margin-left: auto; display: flex; align-items: center; gap: 6px; }
   .result-count { font-size: 11px; color: var(--faint); white-space: nowrap; }
 
-  /* Kategorie dropdown */
-  .kat-wrap { position: relative; }
-  .kat-btn { display: inline-flex; align-items: center; gap: 5px; background: none; border: 1px solid var(--border); border-radius: 6px; padding: 5px 10px; font-size: 12px; font-weight: 600; color: var(--muted); cursor: pointer; white-space: nowrap; transition: all .15s; font-family: inherit; }
-  .kat-btn:hover { border-color: var(--navy); color: var(--text); }
-  .kat-btn.active { border-color: var(--navy); color: var(--navy); background: var(--surface2); }
-  .kat-btn .kat-chevron { font-size: 8px; opacity: .6; transition: transform .2s; }
-  .kat-btn.open .kat-chevron { transform: rotate(180deg); }
-  .kat-badge { background: var(--navy); color: #fff; border-radius: 99px; padding: 1px 6px; font-size: 10px; font-weight: 700; }
-  .kat-dropdown { display: none; position: absolute; right: 0; top: calc(100% + 6px); background: var(--surface); border: 1px solid var(--border); border-radius: 8px; box-shadow: 0 4px 20px rgba(0,0,0,.12); min-width: 220px; z-index: 200; padding: 6px 0; }
-  .kat-dropdown.open { display: block; }
-  .kat-option { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 8px 14px; cursor: pointer; font-size: 13px; color: var(--text); transition: background .1s; user-select: none; }
+  /* Filter- und Sortierungs-Button (gleiches Design) */
+  .ctrl-wrap { position: relative; }
+  .ctrl-btn { display: inline-flex; align-items: center; gap: 6px; background: none; border: 1px solid var(--border); border-radius: 6px; padding: 6px 11px; font-size: 12px; font-weight: 600; color: var(--muted); cursor: pointer; white-space: nowrap; transition: all .15s; font-family: inherit; }
+  .ctrl-btn:hover { border-color: var(--navy); color: var(--text); }
+  .ctrl-btn.active { border-color: var(--navy); color: var(--navy); background: var(--surface2); }
+  .ctrl-btn.open { border-color: var(--navy); color: var(--text); }
+  .ctrl-chevron { font-size: 8px; opacity: .5; transition: transform .2s; }
+  .ctrl-btn.open .ctrl-chevron { transform: rotate(180deg); }
+  .ctrl-badge { background: var(--navy); color: #fff; border-radius: 99px; padding: 1px 6px; font-size: 10px; font-weight: 700; }
+  .ctrl-dropdown { display: none; position: absolute; right: 0; top: calc(100% + 6px); background: var(--surface); border: 1px solid var(--border); border-radius: 8px; box-shadow: 0 4px 20px rgba(0,0,0,.12); min-width: 220px; z-index: 200; padding: 6px 0; }
+  .ctrl-dropdown.open { display: block; }
+  .ctrl-dropdown-section { font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: .07em; color: var(--faint); padding: 6px 14px 4px; }
+  .kat-option { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 7px 14px; cursor: pointer; font-size: 13px; color: var(--text); transition: background .1s; user-select: none; }
   .kat-option:hover { background: var(--surface2); }
   .kat-option input[type="checkbox"] { accent-color: var(--navy); width: 14px; height: 14px; flex-shrink: 0; cursor: pointer; }
   .kat-option-label { flex: 1; }
   .kat-option-count { font-size: 11px; color: var(--faint); font-variant-numeric: tabular-nums; }
   .kat-divider { height: 1px; background: var(--border); margin: 4px 0; }
+  .sort-option { display: block; width: 100%; text-align: left; padding: 8px 14px; font-size: 13px; color: var(--text); background: none; border: none; cursor: pointer; font-family: inherit; transition: background .1s; white-space: nowrap; }
+  .sort-option:hover { background: var(--surface2); }
+  .sort-option.active { color: var(--navy); font-weight: 600; }
 
   /* Search icon */
   .search-icon-btn { background: none; border: 1px solid transparent; border-radius: 6px; cursor: pointer; color: var(--faint); padding: 5px 6px; display: flex; align-items: center; transition: color .15s, background .15s, border-color .15s; }
@@ -343,24 +348,22 @@
       <button class="info-btn" onclick="document.getElementById('prio-info').classList.add('open')" title="Hinweis zur Einstufung">ⓘ</button>
     </div>
     <div class="legend-row-controls">
-    <div class="filter-chips-row" style="display:flex;align-items:center;gap:6px;flex-wrap:nowrap">
-      <button class="filter-chip" id="chip-todo" onclick="toggleFilterChip('todo')" title="Signale mit angelegten Aufgaben">Mit Aufgabe</button>
-      {% if session.get('role') == 'superadmin' %}
-      <button class="filter-chip" id="chip-hidden" onclick="toggleFilterChip('hidden')" title="Nur ausgeblendete Signale anzeigen">Verborgen</button>
-      {% endif %}
-    </div>
     <div class="search-toggle">
       <span class="result-count" id="result-count"></span>
-      {# Kategorie-Dropdown #}
-      <div class="kat-wrap" id="kat-wrap">
-        <button class="kat-btn" id="kat-btn" onclick="toggleKat(event)" title="Nach Kategorie filtern">
-          Kategorie <span class="kat-badge" id="kat-badge" style="display:none">0</span> <span class="kat-chevron">▼</span>
+
+      {# Filter-Button #}
+      <div class="ctrl-wrap" id="filter-wrap">
+        <button class="ctrl-btn" id="filter-btn" onclick="toggleFilterDropdown(event)">
+          <svg width="13" height="13" viewBox="0 0 13 13" fill="none"><path d="M1 2.5h11M3 6.5h7M5 10.5h3" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg>
+          Filter
+          <span class="ctrl-badge" id="filter-badge" style="display:none">0</span>
+          <span class="ctrl-chevron">▼</span>
         </button>
-        <div class="kat-dropdown" id="kat-dropdown">
+        <div class="ctrl-dropdown" id="filter-dropdown">
+          <div class="ctrl-dropdown-section">Kategorie</div>
           <label class="kat-option" onclick="clearKat()">
-            <input type="checkbox" id="kat-all" checked> <span class="kat-option-label">Alle Kategorien</span>
+            <input type="checkbox" id="kat-all" checked> <span class="kat-option-label">Alle</span>
           </label>
-          <div class="kat-divider"></div>
           {% for key, label in categories.items() %}
           {% set cnt = signals | selectattr('category', 'equalto', key) | list | length %}
           <label class="kat-option" onclick="event.stopPropagation()">
@@ -369,16 +372,37 @@
             <span class="kat-option-count">{{ cnt }}</span>
           </label>
           {% endfor %}
+          <div class="kat-divider"></div>
+          <div class="ctrl-dropdown-section">Anzeige</div>
+          <label class="kat-option" onclick="event.stopPropagation()">
+            <input type="checkbox" id="check-todo" onchange="toggleFilterChip('todo')">
+            <span class="kat-option-label">Mit Aufgabe</span>
+          </label>
+          {% if session.get('role') == 'superadmin' %}
+          <label class="kat-option" onclick="event.stopPropagation()">
+            <input type="checkbox" id="check-hidden" onchange="toggleFilterChip('hidden')">
+            <span class="kat-option-label">Verborgen</span>
+          </label>
+          {% endif %}
         </div>
       </div>
-      {# Sort select #}
-      <select id="sort-select" onchange="sortCards(this.value)" style="background:var(--bg);border:1px solid var(--border);border-radius:6px;font-size:12px;color:var(--muted);padding:5px 8px;cursor:pointer;outline:none;font-family:inherit">
-        <option value="prio">Priorität</option>
-        <option value="date-desc">Datum (neu)</option>
-        <option value="date-asc">Datum (alt)</option>
-        <option value="todo-first">Aufgabe zuerst</option>
-      </select>
-      {# Search: icon first, then expandable input to the right #}
+
+      {# Sortierung-Button #}
+      <div class="ctrl-wrap" id="sort-wrap">
+        <button class="ctrl-btn" id="sort-btn" onclick="toggleSortDropdown(event)">
+          <svg width="13" height="13" viewBox="0 0 13 13" fill="none"><path d="M1 2.5h8M1 6.5h5.5M1 10.5h3" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/><path d="M10.5 3v7M10.5 10l-1.5-1.5M10.5 10l1.5-1.5" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          Sortierung
+          <span class="ctrl-chevron">▼</span>
+        </button>
+        <div class="ctrl-dropdown" id="sort-dropdown">
+          <button class="sort-option active" data-val="prio" onclick="selectSort(this)">Priorität</button>
+          <button class="sort-option" data-val="date-desc" onclick="selectSort(this)">Datum (neueste zuerst)</button>
+          <button class="sort-option" data-val="date-asc" onclick="selectSort(this)">Datum (älteste zuerst)</button>
+          <button class="sort-option" data-val="todo-first" onclick="selectSort(this)">Aufgaben zuerst</button>
+        </div>
+      </div>
+
+      {# Search #}
       <button class="search-icon-btn" id="search-icon-btn" onclick="toggleSearch()" title="Suchen">
         <svg width="16" height="16" viewBox="0 0 16 16" fill="none"><circle cx="6.5" cy="6.5" r="5" stroke="currentColor" stroke-width="1.5"/><line x1="10.5" y1="10.5" x2="14" y2="14" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
       </button>
@@ -725,13 +749,14 @@ function _syncPrioUI() {
 function toggleFilterChip(type) {
   if (type === 'todo') {
     _filterHasTodo = !_filterHasTodo;
-    const btn = document.getElementById('chip-todo');
-    if (btn) btn.classList.toggle('active', _filterHasTodo);
+    const cb = document.getElementById('check-todo');
+    if (cb) cb.checked = _filterHasTodo;
   } else if (type === 'hidden') {
     _filterShowHidden = !_filterShowHidden;
-    const btn = document.getElementById('chip-hidden');
-    if (btn) btn.classList.toggle('active', _filterShowHidden);
+    const cb = document.getElementById('check-hidden');
+    if (cb) cb.checked = _filterShowHidden;
   }
+  _syncFilterBadge();
   updateVisibility();
 }
 
@@ -743,21 +768,39 @@ function filterSec(btn) {
   updateVisibility();
 }
 
-// ── Kategorie dropdown ────────────────────────────────────────
-function toggleKat(e) {
+// ── Filter dropdown ───────────────────────────────────────────
+function toggleFilterDropdown(e) {
   e.stopPropagation();
-  const dd  = document.getElementById('kat-dropdown');
-  const btn = document.getElementById('kat-btn');
+  const dd  = document.getElementById('filter-dropdown');
+  const btn = document.getElementById('filter-btn');
   const isOpen = dd.classList.contains('open');
-  if (isOpen) { closeKat(); } else { dd.classList.add('open'); btn.classList.add('open'); }
+  closeAllCtrls();
+  if (!isOpen) { dd.classList.add('open'); btn.classList.add('open'); }
 }
-function closeKat() {
-  document.getElementById('kat-dropdown').classList.remove('open');
-  document.getElementById('kat-btn').classList.remove('open');
+// ── Sort dropdown ─────────────────────────────────────────────
+function toggleSortDropdown(e) {
+  e.stopPropagation();
+  const dd  = document.getElementById('sort-dropdown');
+  const btn = document.getElementById('sort-btn');
+  const isOpen = dd.classList.contains('open');
+  closeAllCtrls();
+  if (!isOpen) { dd.classList.add('open'); btn.classList.add('open'); }
+}
+function closeAllCtrls() {
+  document.querySelectorAll('.ctrl-dropdown.open').forEach(d => d.classList.remove('open'));
+  document.querySelectorAll('.ctrl-btn.open').forEach(b => b.classList.remove('open'));
 }
 document.addEventListener('click', e => {
-  if (!document.getElementById('kat-wrap').contains(e.target)) closeKat();
+  if (!e.target.closest('.ctrl-wrap')) closeAllCtrls();
 });
+function selectSort(btn) {
+  document.querySelectorAll('.sort-option').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  sortCards(btn.dataset.val);
+  closeAllCtrls();
+}
+// Rückwärtskompatibel: toggleKat / closeKat / toggleKatOption weiterhin nutzbar
+function closeKat() { closeAllCtrls(); }
 
 function toggleKatOption(cb) {
   if (cb.checked) _activeCats.add(cb.dataset.cat);
@@ -773,13 +816,15 @@ function clearKat() {
   updateVisibility();
 }
 function _syncKatUI() {
-  const n = _activeCats.size;
-  const badge = document.getElementById('kat-badge');
-  const btn   = document.getElementById('kat-btn');
-  badge.textContent = n;
-  badge.style.display = n > 0 ? '' : 'none';
-  btn.classList.toggle('active', n > 0);
-  document.getElementById('kat-all').checked = n === 0;
+  document.getElementById('kat-all').checked = _activeCats.size === 0;
+  _syncFilterBadge();
+}
+function _syncFilterBadge() {
+  const n = _activeCats.size + (_filterHasTodo ? 1 : 0) + (_filterShowHidden ? 1 : 0);
+  const badge = document.getElementById('filter-badge');
+  const btn   = document.getElementById('filter-btn');
+  if (badge) { badge.textContent = n; badge.style.display = n > 0 ? '' : 'none'; }
+  if (btn) btn.classList.toggle('active', n > 0);
 }
 
 // ── Search ────────────────────────────────────────────────────
