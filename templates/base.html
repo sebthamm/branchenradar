@@ -4,6 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="format-detection" content="telephone=no">
+  <meta name="theme-color" content="#2d4a2d">
   <title>{% block title %}Praxis-Radar{% endblock %}</title>
   <link rel="icon" type="image/svg+xml" href="{{ url_for('static', filename='favicon.svg') }}">
   <style>
@@ -78,8 +79,11 @@
     .nav-drawer { display: none; }
 
     @media (max-width: 760px) {
-      .header { padding: 0 16px; }
+      .header { padding: 0 16px; background: #2d4a2d; border-bottom: none; }
       .header-inner { padding: 12px 0; }
+      .brand-title { color: rgba(255,255,255,0.95) !important; }
+      .brand-amp { color: rgba(255,255,255,0.65) !important; }
+      .nav-toggle { color: rgba(255,255,255,0.75); }
       .brand-sub { display: none; }
       .header-right { display: none; }
       .nav-toggle { display: flex; align-items: center; justify-content: center; }

@@ -88,6 +88,160 @@
   }
   @media (min-width: 641px) {
     .legend-row-counts, .legend-row-controls { display: contents; }
+    .mobile-search-btn { display: none !important; }
+  }
+
+  /* ── Mobile Header Block (Greeting + Legend) ───────────────────── */
+  @media (max-width: 760px) {
+    /* Welcome banner verstecken */
+    .welcome-banner { display: none !important; }
+
+    /* Greeting + Legend in gemeinsamen Gradient-Block */
+    .mobile-hdr-block {
+      background: linear-gradient(180deg, #2d4a2d 0%, #2d4a2d 35%, #364f2a 60%, #445e32 80%, #526839 100%);
+      padding-bottom: 2px;
+    }
+
+    /* Greeting Strip auf Mobile */
+    .mobile-hdr-block .greeting-strip {
+      background: transparent;
+      border-bottom: none;
+      padding: 16px 16px 12px;
+    }
+    .mobile-hdr-block .greeting-label { color: rgba(255,255,255,0.55); }
+    .mobile-hdr-block .greeting-name { color: rgba(255,255,255,0.95); }
+    .mobile-hdr-block .greeting-status { color: rgba(255,255,255,0.7); }
+    .mobile-hdr-block .greeting-status strong { color: rgba(255,255,255,0.95); }
+
+    /* Prio-Kreise auf Mobile */
+    .mobile-hdr-block .legend-bar { background: transparent; border-bottom: none; }
+    .mobile-hdr-block .legend-inner { border-top: 1px solid rgba(255,255,255,0.12); }
+    .mobile-hdr-block .prio-ring { border-color: rgba(255,255,255,0.4) !important; color: rgba(255,255,255,0.9) !important; }
+    .mobile-hdr-block .prio-circle-item:hover { background: rgba(255,255,255,0.08); }
+    .mobile-hdr-block .prio-circle-item.prio-active { background: rgba(255,255,255,0.1); }
+    .mobile-hdr-block .prio-circle-label { color: rgba(255,255,255,0.65); }
+    .mobile-hdr-block .prio-circles-sep { background: rgba(255,255,255,0.2); }
+    .mobile-hdr-block .info-btn { color: rgba(255,255,255,0.5) !important; border-color: rgba(255,255,255,0.2) !important; }
+
+    /* Trennlinie zwischen counts und controls */
+    .mobile-hdr-block .legend-row-controls { border-top-color: rgba(255,255,255,0.12); }
+
+    /* 3 gleiche Ctrl-Buttons auf Mobile */
+    .mobile-hdr-block .search-toggle { justify-content: stretch; gap: 8px; }
+    .mobile-hdr-block .ctrl-wrap { flex: 1; }
+    .mobile-hdr-block .ctrl-btn {
+      width: 100%;
+      justify-content: center;
+      background: rgba(255,255,255,0.14);
+      border-color: rgba(255,255,255,0.22);
+      border-radius: 8px;
+      color: rgba(255,255,255,0.9);
+      height: 36px;
+      padding: 0 8px;
+    }
+    .mobile-hdr-block .ctrl-btn:hover { background: rgba(255,255,255,0.22); }
+    .mobile-hdr-block .ctrl-btn.open { background: rgba(255,255,255,0.22); border-color: rgba(255,255,255,0.4); }
+    .mobile-hdr-block .ctrl-chevron { display: none; }
+    .mobile-hdr-block .result-count { display: none; }
+
+    /* Suche-Button (mobile-only) */
+    .mobile-search-btn {
+      flex: 1;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      background: rgba(255,255,255,0.14);
+      border: 1px solid rgba(255,255,255,0.22);
+      border-radius: 8px;
+      color: rgba(255,255,255,0.9);
+      height: 36px;
+      padding: 0 8px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+      font-family: inherit;
+    }
+    .mobile-search-btn:hover { background: rgba(255,255,255,0.22); }
+    .mobile-search-btn.active { background: rgba(255,255,255,0.22); border-color: rgba(255,255,255,0.4); }
+
+    /* Search-Icon-Button auf Mobile verstecken */
+    .search-icon-btn { display: none !important; }
+
+    /* Such-Eingabefeld auf Mobile unter den Buttons */
+    .mobile-search-row {
+      display: none;
+      padding: 0 16px 10px;
+      background: transparent;
+    }
+    .mobile-search-row.open { display: block; }
+    .mobile-search-row input {
+      width: 100%;
+      border: 1px solid rgba(255,255,255,0.3);
+      border-radius: 8px;
+      background: rgba(255,255,255,0.12);
+      color: rgba(255,255,255,0.95);
+      font-size: 13px;
+      padding: 8px 12px;
+      outline: none;
+      font-family: inherit;
+    }
+    .mobile-search-row input::placeholder { color: rgba(255,255,255,0.45); }
+    .mobile-search-row input:focus { border-color: rgba(255,255,255,0.5); }
+  }
+
+  /* ── Slim Sticky Toolbar ──────────────────────────────────────── */
+  @media (max-width: 760px) {
+    .slim-toolbar {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 52px;
+      background: #2d4a2d;
+      z-index: 500;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 16px;
+      transform: translateY(-100%);
+      transition: transform .22s ease;
+    }
+    .slim-toolbar.visible { transform: translateY(0); }
+    .slim-toolbar .slim-brand {
+      font-family: Georgia, "Times New Roman", serif;
+      font-size: 17px;
+      font-weight: bold;
+      color: rgba(255,255,255,0.95);
+      text-decoration: none;
+    }
+    .slim-toolbar .slim-controls {
+      display: flex;
+      gap: 6px;
+    }
+    .slim-toolbar .slim-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      background: rgba(255,255,255,0.14);
+      border: 1px solid rgba(255,255,255,0.22);
+      border-radius: 7px;
+      color: rgba(255,255,255,0.9);
+      height: 32px;
+      padding: 0 10px;
+      font-size: 11px;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+      font-family: inherit;
+    }
+    .slim-toolbar .slim-btn:hover { background: rgba(255,255,255,0.22); }
+    .slim-toolbar .slim-btn.active { background: rgba(255,255,255,0.25); border-color: rgba(255,255,255,0.4); }
+  }
+  @media (min-width: 761px) {
+    .slim-toolbar { display: none !important; }
   }
 
   /* Main */
@@ -338,6 +492,25 @@
 
 {% block content %}
 
+{# Slim sticky toolbar (mobile only, shown on scroll) #}
+<div class="slim-toolbar" id="slim-toolbar">
+  <a href="{{ url_for('dashboard') }}" class="slim-brand">Ole &amp; Joy</a>
+  <div class="slim-controls">
+    <button class="slim-btn" id="slim-filter-btn" onclick="toggleFilterDropdown(event)">
+      <svg width="12" height="12" viewBox="0 0 13 13" fill="none"><path d="M1 2.5h11M3 6.5h7M5 10.5h3" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg>
+      Filter
+    </button>
+    <button class="slim-btn" id="slim-sort-btn" onclick="toggleSortDropdown(event)">
+      <svg width="12" height="12" viewBox="0 0 13 13" fill="none"><path d="M1 2.5h8M1 6.5h5.5M1 10.5h3" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/><path d="M10.5 3v7M10.5 10l-1.5-1.5M10.5 10l1.5-1.5" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      Sort.
+    </button>
+    <button class="slim-btn" id="slim-search-btn" onclick="toggleMobileSearch()">
+      <svg width="12" height="12" viewBox="0 0 16 16" fill="none"><circle cx="6.5" cy="6.5" r="5" stroke="currentColor" stroke-width="1.5"/><line x1="10.5" y1="10.5" x2="14" y2="14" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+      Suche
+    </button>
+  </div>
+</div>
+
 {%- if session.role in ('admin', 'user') %}
 <div class="welcome-banner" id="welcome-banner">
   <div class="welcome-head" onclick="toggleWelcome()">
@@ -355,6 +528,7 @@
 </div>
 {%- endif %}
 
+<div class="mobile-hdr-block">
 {# Greeting Strip #}
 <div class="greeting-strip">
   <div class="greeting-inner">
@@ -447,9 +621,14 @@
         </div>
       </div>
 
-      {# Search #}
+      {# Search — Desktop icon #}
       <button class="search-icon-btn" id="search-icon-btn" onclick="toggleSearch()" title="Suchen">
         <svg width="16" height="16" viewBox="0 0 16 16" fill="none"><circle cx="6.5" cy="6.5" r="5" stroke="currentColor" stroke-width="1.5"/><line x1="10.5" y1="10.5" x2="14" y2="14" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+      </button>
+      {# Search — Mobile button (gleiche Breite wie Filter/Sort) #}
+      <button class="mobile-search-btn" id="mobile-search-btn" onclick="toggleMobileSearch()">
+        <svg width="13" height="13" viewBox="0 0 16 16" fill="none"><circle cx="6.5" cy="6.5" r="5" stroke="currentColor" stroke-width="1.5"/><line x1="10.5" y1="10.5" x2="14" y2="14" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+        Suche
       </button>
       <div class="search-expand" id="search-expand">
         <input type="text" id="search-input" placeholder="Signale durchsuchen…" oninput="doSearch(this.value)" autocomplete="off">
@@ -459,6 +638,11 @@
     </div>{# /legend-row-controls #}
   </div>
 </div>
+{# Mobile Suche-Zeile (unter Buttons) #}
+<div class="mobile-search-row" id="mobile-search-row">
+  <input type="text" id="mobile-search-input" placeholder="Signale durchsuchen…" oninput="doSearch(this.value)" autocomplete="off">
+</div>
+</div>{# /mobile-hdr-block #}
 
 {% if show_all %}
 <div style="background:var(--surface2);border-bottom:1px solid var(--border);padding:8px 20px;font-size:12px;color:var(--muted);display:flex;align-items:center;gap:8px">
@@ -686,11 +870,12 @@
   if (name) name.textContent = greet + '.';
   {% endif %}
   var mustCount = {{ prio_counts.muss }};
+  var dateStr = now.getDate() + '. ' + months[now.getMonth()] + ' ' + now.getFullYear();
   if (status) {
     if (mustCount > 0) {
-      status.innerHTML = '<strong>' + mustCount + ' Muss-Signal' + (mustCount !== 1 ? 'e' : '') + '</strong> ohne angelegte Aufgabe. Zuletzt aktualisiert: heute.';
+      status.innerHTML = dateStr + ' &mdash; <strong>' + mustCount + ' Muss-Signal' + (mustCount !== 1 ? 'e' : '') + '</strong> ohne angelegte Aufgabe. Zuletzt aktualisiert: heute.';
     } else {
-      status.textContent = 'Alle Signale im Blick. Zuletzt aktualisiert: heute.';
+      status.textContent = dateStr + ' — Alle Signale im Blick. Zuletzt aktualisiert: heute.';
     }
   }
 })();
@@ -983,6 +1168,62 @@ function updateVisibility() {
   if (new URLSearchParams(window.location.search).get('tutorial') === '1') {
     window.addEventListener('DOMContentLoaded', function() { startTutorial(); });
   }
+})();
+
+// ── Slim Toolbar: scroll detection ────────────────────────────────
+(function() {
+  var toolbar = document.getElementById('slim-toolbar');
+  if (!toolbar) return;
+  var greetingStrip = document.querySelector('.greeting-strip');
+  function onScroll() {
+    if (!greetingStrip) return;
+    var rect = greetingStrip.getBoundingClientRect();
+    if (rect.bottom < 0) {
+      toolbar.classList.add('visible');
+    } else {
+      toolbar.classList.remove('visible');
+    }
+  }
+  window.addEventListener('scroll', onScroll, {passive: true});
+})();
+
+// ── Mobile Suche ──────────────────────────────────────────────────
+function toggleMobileSearch() {
+  var row = document.getElementById('mobile-search-row');
+  var btn = document.getElementById('mobile-search-btn');
+  var slimBtn = document.getElementById('slim-search-btn');
+  if (!row) return;
+  var open = row.classList.toggle('open');
+  if (btn) btn.classList.toggle('active', open);
+  if (slimBtn) slimBtn.classList.toggle('active', open);
+  if (open) {
+    var inp = document.getElementById('mobile-search-input');
+    if (inp) { inp.value = ''; inp.focus(); doSearch(''); }
+  } else {
+    doSearch('');
+  }
+}
+
+// Sync mobile-search-input → doSearch
+(function() {
+  var inp = document.getElementById('mobile-search-input');
+  if (inp) inp.addEventListener('input', function() { doSearch(this.value); });
+})();
+
+// ── First-Login Tutorial Popup ────────────────────────────────────
+(function() {
+  {% if session.role in ('admin', 'user') %}
+  try {
+    if (!localStorage.getItem('oj_tutorial_seen')) {
+      window.addEventListener('DOMContentLoaded', function() {
+        setTimeout(function() {
+          startTutorial();
+          localStorage.setItem('oj_tutorial_seen', '1');
+        }, 800);
+      });
+    }
+  } catch(e) {}
+  {% endif %}
 })();
 
 (function() {
