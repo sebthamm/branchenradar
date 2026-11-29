@@ -1400,11 +1400,24 @@ def sa_entity_edit(eid):
     if request.method == "POST":
         entity["name"]        = request.form.get("name", "").strip()
         entity["section_ids"] = request.form.getlist("section_ids")
+        fachrichtung = request.form.get("fachrichtung", "").strip()
+        if fachrichtung:
+            entity["praxis_profil"] = {
+                "fachrichtung": fachrichtung,
+                "zulassung":    request.form.get("zulassung", "").strip() or None,
+                "struktur":     request.form.get("struktur", "").strip() or None,
+                "bundesland":   request.form.get("bundesland", "").strip() or None,
+                "schwerpunkte": entity.get("praxis_profil", {}).get("schwerpunkte", []),
+            }
         save_entities(entities)
         flash("Entity aktualisiert.", "success")
         return redirect(url_for("sa_dashboard"))
     return render_template("sa_entity_form.html", entity=entity,
-        sections=load_sections())
+        sections=load_sections(),
+        fachrichtungen=PRAXIS_FACHRICHTUNGEN,
+        zulassungen=PRAXIS_ZULASSUNG,
+        strukturen=PRAXIS_STRUKTUR,
+        bundeslaender=PRAXIS_BUNDESLAENDER)
 
 @app.route("/superadmin/entities/new", methods=["GET", "POST"])
 @role_required("superadmin")
@@ -1413,10 +1426,13 @@ def sa_entity_new():
         name = request.form.get("name", "").strip()
         if not name:
             flash("Name ist erforderlich.", "error")
-            return render_template("sa_entity_form.html", entity=None, sections=load_sections())
+            return render_template("sa_entity_form.html", entity=None, sections=load_sections(),
+                fachrichtungen=PRAXIS_FACHRICHTUNGEN, zulassungen=PRAXIS_ZULASSUNG,
+                strukturen=PRAXIS_STRUKTUR, bundeslaender=PRAXIS_BUNDESLAENDER)
         entities = load_entities()
         cfg = load_settings()
         default_cats = cfg.get("default_todo_categories", DEFAULT_TODO_CATEGORIES)
+        fachrichtung = request.form.get("fachrichtung", "").strip()
         new_entity = {
             "id":              str(uuid.uuid4()),
             "name":            name,
@@ -1428,6 +1444,14 @@ def sa_entity_new():
                 for tn in cfg.get("default_team_names", ["Team Abrechnung", "Team Personal"])
             ],
         }
+        if fachrichtung:
+            new_entity["praxis_profil"] = {
+                "fachrichtung": fachrichtung,
+                "zulassung":    request.form.get("zulassung", "").strip() or None,
+                "struktur":     request.form.get("struktur", "").strip() or None,
+                "bundesland":   request.form.get("bundesland", "").strip() or None,
+                "schwerpunkte": [],
+            }
         entities.append(new_entity)
         save_entities(entities)
 
@@ -1453,7 +1477,12 @@ def sa_entity_new():
         else:
             flash(f"Entity '{name}' angelegt. Admin noch hinzufügen.", "success")
         return redirect(url_for("sa_dashboard"))
-    return render_template("sa_entity_form.html", entity=None, sections=load_sections())
+    return render_template("sa_entity_form.html", entity=None,
+        sections=load_sections(),
+        fachrichtungen=PRAXIS_FACHRICHTUNGEN,
+        zulassungen=PRAXIS_ZULASSUNG,
+        strukturen=PRAXIS_STRUKTUR,
+        bundeslaender=PRAXIS_BUNDESLAENDER)
 
 @app.route("/superadmin/entities/<eid>/delete", methods=["POST"])
 @role_required("superadmin")

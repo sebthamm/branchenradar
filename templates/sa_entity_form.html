@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% block title %}Neue Entity — Branchenradar{% endblock %}
+{% block title %}{{ 'Entity bearbeiten' if entity else 'Neue Entity anlegen' }} — Branchenradar{% endblock %}
 {% block head %}
 <style>
   .main { max-width: 640px; margin: 0 auto; padding: 28px 32px 60px; }
@@ -17,14 +17,58 @@
 {% endblock %}
 {% block content %}
 <div class="main">
-  <div class="page-title">Neue Entity anlegen</div>
+  <div class="page-title">{{ 'Entity bearbeiten' if entity else 'Neue Entity anlegen' }}</div>
   <div class="form-card">
     <form method="post">
       <div class="field">
         <label for="name">Name der Entity *</label>
-        <input type="text" id="name" name="name" required autofocus placeholder="z.B. Zahnarztpraxis Müller GmbH">
+        <input type="text" id="name" name="name" required autofocus placeholder="z.B. Praxis Müller"
+               value="{{ entity.name if entity else '' }}">
       </div>
 
+      <hr class="divider">
+      <div class="section-sub">Praxisprofil</div>
+
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px">
+        <div class="field">
+          <label for="fachrichtung">Fachrichtung *</label>
+          <select id="fachrichtung" name="fachrichtung" required style="width:100%;padding:9px 12px;background:var(--bg);border:1px solid var(--border);border-radius:var(--radius);font-size:13px;color:var(--text);outline:none;font-family:inherit">
+            <option value="">— wählen —</option>
+            {% for key, label in fachrichtungen.items() %}
+            <option value="{{ key }}" {{ 'selected' if (entity and entity.get('praxis_profil',{}).get('fachrichtung') == key) }}>{{ label }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="field">
+          <label for="zulassung">Zulassung *</label>
+          <select id="zulassung" name="zulassung" required style="width:100%;padding:9px 12px;background:var(--bg);border:1px solid var(--border);border-radius:var(--radius);font-size:13px;color:var(--text);outline:none;font-family:inherit">
+            <option value="">— wählen —</option>
+            {% for key, label in zulassungen.items() %}
+            <option value="{{ key }}" {{ 'selected' if (entity and entity.get('praxis_profil',{}).get('zulassung') == key) }}>{{ label }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="field">
+          <label for="struktur">Struktur *</label>
+          <select id="struktur" name="struktur" required style="width:100%;padding:9px 12px;background:var(--bg);border:1px solid var(--border);border-radius:var(--radius);font-size:13px;color:var(--text);outline:none;font-family:inherit">
+            <option value="">— wählen —</option>
+            {% for key, label in strukturen.items() %}
+            <option value="{{ key }}" {{ 'selected' if (entity and entity.get('praxis_profil',{}).get('struktur') == key) }}>{{ label }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="field">
+          <label for="bundesland">Bundesland *</label>
+          <select id="bundesland" name="bundesland" required style="width:100%;padding:9px 12px;background:var(--bg);border:1px solid var(--border);border-radius:var(--radius);font-size:13px;color:var(--text);outline:none;font-family:inherit">
+            <option value="">— wählen —</option>
+            {% for bl in bundeslaender %}
+            <option value="{{ bl }}" {{ 'selected' if (entity and entity.get('praxis_profil',{}).get('bundesland') == bl) }}>{{ bl }}</option>
+            {% endfor %}
+          </select>
+        </div>
+      </div>
+
+      <hr class="divider">
       <div class="field">
         <label>Fachbereiche / Sektionen</label>
         <div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:2px">
