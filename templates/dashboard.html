@@ -240,10 +240,12 @@
   .tutorial-overlay { display: none; position: fixed; inset: 0; z-index: 9000; }
   .tutorial-overlay.open { display: block; }
   .tutorial-backdrop { position: absolute; inset: 0; background: rgba(0,0,0,.45); }
-  .tutorial-box { position: absolute; background: var(--surface); border: 1px solid var(--border); border-radius: 10px; box-shadow: 0 8px 32px rgba(0,0,0,.18); padding: 28px; max-width: 380px; width: calc(100vw - 48px); top: 50%; left: 50%; transform: translate(-50%,-50%); }
-  .tutorial-step-label { font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: .1em; color: var(--muted); margin-bottom: 8px; }
-  .tutorial-title { font-size: 17px; font-weight: 700; color: var(--text); margin-bottom: 10px; }
-  .tutorial-text { font-size: 13px; color: var(--muted); line-height: 1.65; margin-bottom: 20px; }
+  .tutorial-box { position: absolute; background: var(--surface); border: 1px solid var(--border); border-radius: 12px; box-shadow: 0 8px 40px rgba(0,0,0,.22); padding: 0; max-width: 440px; width: calc(100vw - 32px); top: 50%; left: 50%; transform: translate(-50%,-50%); overflow: hidden; }
+  .tutorial-illus { background: var(--bg); border-bottom: 1px solid var(--border); padding: 20px 24px; min-height: 110px; display: flex; align-items: center; justify-content: center; }
+  .tutorial-body { padding: 22px 24px 20px; }
+  .tutorial-step-label { font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: .1em; color: var(--muted); margin-bottom: 6px; }
+  .tutorial-title { font-size: 16px; font-weight: 700; color: var(--text); margin-bottom: 8px; }
+  .tutorial-text { font-size: 13px; color: var(--muted); line-height: 1.65; margin-bottom: 18px; }
   .tutorial-foot { display: flex; justify-content: space-between; align-items: center; }
   .tutorial-dots { display: flex; gap: 5px; }
   .tutorial-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--border); }
@@ -251,6 +253,40 @@
   .tutorial-btns { display: flex; gap: 8px; }
   .tutorial-btn-skip { font-size: 12px; color: var(--muted); background: none; border: none; cursor: pointer; padding: 6px 0; }
   .tutorial-btn-next { font-size: 12px; font-weight: 600; background: var(--navy); color: #fff; border: none; border-radius: 5px; padding: 7px 18px; cursor: pointer; }
+  /* Mini-UI-Elemente in Illustrationen */
+  .tut-prio-row { display: flex; gap: 10px; align-items: center; }
+  .tut-prio { display: flex; flex-direction: column; align-items: center; gap: 4px; }
+  .tut-ring { width: 44px; height: 44px; border-radius: 50%; border: 2.5px solid; display: flex; align-items: center; justify-content: center; font-size: 15px; font-weight: 700; }
+  .tut-ring.muss  { border-color: var(--s-action);    color: var(--s-action); }
+  .tut-ring.soll  { border-color: var(--s-announced); color: var(--s-announced); }
+  .tut-ring.kann  { border-color: var(--s-active);    color: var(--s-active); }
+  .tut-rlabel { font-size: 10px; color: var(--muted); font-weight: 600; }
+  .tut-sep { width: 1px; height: 40px; background: var(--border); margin: 0 4px; }
+  .tut-card { background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: 10px 12px; width: 100%; }
+  .tut-card-top { display: flex; align-items: flex-start; gap: 8px; margin-bottom: 6px; }
+  .tut-badge { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; margin-top: 4px; }
+  .tut-badge.muss { background: var(--s-action); }
+  .tut-card-title { font-size: 12px; font-weight: 600; color: var(--text); flex: 1; }
+  .tut-card-icons { display: flex; gap: 4px; margin-left: auto; }
+  .tut-icon { width: 22px; height: 22px; border-radius: 5px; border: 1px solid var(--border); background: var(--bg); display: flex; align-items: center; justify-content: center; font-size: 10px; color: var(--muted); }
+  .tut-card-text { font-size: 11px; color: var(--muted); line-height: 1.5; }
+  .tut-ctrl-bar { display: flex; gap: 8px; align-items: center; }
+  .tut-ctrl-btn { display: inline-flex; align-items: center; gap: 5px; padding: 5px 10px; border: 1px solid var(--border); border-radius: 6px; background: var(--surface); font-size: 11px; font-weight: 600; color: var(--text); }
+  .tut-ctrl-btn .tut-chev { font-size: 8px; color: var(--muted); }
+  .tut-ctrl-active { border-color: var(--navy); color: var(--navy); background: rgba(29,61,40,.07); }
+  .tut-dropdown { background: var(--surface); border: 1px solid var(--border); border-radius: 7px; padding: 6px 0; min-width: 140px; box-shadow: 0 4px 14px rgba(0,0,0,.12); }
+  .tut-dropdown-item { padding: 5px 12px; font-size: 11px; color: var(--muted); display: flex; align-items: center; gap: 6px; }
+  .tut-dropdown-item.active { color: var(--text); font-weight: 600; }
+  .tut-check { width: 13px; height: 13px; border-radius: 3px; border: 1.5px solid var(--border); }
+  .tut-check.on { background: var(--navy); border-color: var(--navy); }
+  .tut-nav { background: var(--navy); border-radius: 8px; padding: 8px 14px; display: flex; gap: 16px; align-items: center; width: 100%; }
+  .tut-nav-item { font-size: 11px; color: rgba(255,255,255,.55); position: relative; }
+  .tut-nav-item.active { color: #fff; font-weight: 600; }
+  .tut-nav-badge { position: absolute; top: -5px; right: -10px; background: var(--s-action); color: #fff; font-size: 9px; font-weight: 700; border-radius: 8px; padding: 1px 4px; }
+  .tut-todo-btn { display: inline-flex; align-items: center; gap: 5px; padding: 4px 10px; background: var(--navy); color: #fff; border: none; border-radius: 5px; font-size: 11px; font-weight: 600; }
+  .tut-todo-dropdown { background: var(--surface); border: 1px solid var(--border); border-radius: 7px; padding: 6px 0; min-width: 160px; box-shadow: 0 4px 14px rgba(0,0,0,.12); margin-top: 4px; }
+  .tut-todo-item { padding: 5px 12px; font-size: 11px; color: var(--muted); }
+  .tut-todo-item.hl { color: var(--text); font-weight: 600; border-left: 2px solid var(--navy); padding-left: 10px; }
 
   .card-date { display: none; font-size: 11px; color: var(--faint); font-variant-numeric: tabular-nums; }
   .card.open .card-date { display: block; }
@@ -872,14 +908,17 @@ function updateVisibility() {
 <div class="tutorial-overlay" id="tutorial-overlay">
   <div class="tutorial-backdrop" onclick="closeTutorial()"></div>
   <div class="tutorial-box">
-    <div class="tutorial-step-label" id="tut-step-label"></div>
-    <div class="tutorial-title" id="tut-title"></div>
-    <div class="tutorial-text" id="tut-text"></div>
-    <div class="tutorial-foot">
-      <div class="tutorial-dots" id="tut-dots"></div>
-      <div class="tutorial-btns">
-        <button class="tutorial-btn-skip" onclick="closeTutorial()">Beenden</button>
-        <button class="tutorial-btn-next" id="tut-next-btn" onclick="tutorialNext()">Weiter &rarr;</button>
+    <div class="tutorial-illus" id="tut-illus"></div>
+    <div class="tutorial-body">
+      <div class="tutorial-step-label" id="tut-step-label"></div>
+      <div class="tutorial-title" id="tut-title"></div>
+      <div class="tutorial-text" id="tut-text"></div>
+      <div class="tutorial-foot">
+        <div class="tutorial-dots" id="tut-dots"></div>
+        <div class="tutorial-btns">
+          <button class="tutorial-btn-skip" onclick="closeTutorial()">Beenden</button>
+          <button class="tutorial-btn-next" id="tut-next-btn" onclick="tutorialNext()">Weiter &rarr;</button>
+        </div>
       </div>
     </div>
   </div>
@@ -918,11 +957,36 @@ function toggleWelcome() {
 }
 
 var _tutSteps = [
-  { title: "Ihr Dashboard", text: "Hier sehen Sie alle Signale, die für Ihre Praxis relevant sind — gefiltert nach Ihrem Fachbereich und priorisiert nach Handlungsbedarf. Signale mit rotem Punkt erfordern zeitnahe Maßnahmen." },
-  { title: "Signal aufklappen", text: "Klicken Sie auf eine Signalkarte, um die vollständige Zusammenfassung, den empfohlenen Handlungsschritt und die Originalquellen zu sehen." },
-  { title: "Aufgabe anlegen", text: "Mit dem Button '+ Aufgabe' erstellen Sie direkt aus einem Signal eine Aufgabe. Sie können eine Handlungsvariante wählen, eine Frist setzen und die Aufgabe einem Teammitglied zuweisen." },
-  { title: "Aufgaben verwalten", text: "Unter 'Aufgaben' im Menü finden Sie alle offenen und erledigten Todos Ihrer Praxis. Teammitglieder mit zugewiesenen Aufgaben sehen einen Badge-Hinweis im Menü." },
-  { title: "Einstellungen & Praxisprofil", text: "Unter 'Einstellungen' pflegen Sie Ihr Praxisprofil: Fachrichtung, Zulassungsstatus und Praxisstruktur. Diese Angaben steuern, welche Signale für Sie angezeigt werden. Das war's — viel Erfolg!" }
+  {
+    title: "Dein Dashboard",
+    text: "Hier siehst du alle Signale, die für deine Praxis relevant sind — priorisiert nach Handlungsbedarf. Die drei Kreise oben zeigen auf einen Blick, wie viele Signale in jeder Prioritätsstufe vorliegen. Ein Klick darauf filtert die Ansicht.",
+    illus: '<div class="tut-prio-row"><div class="tut-prio"><div class="tut-ring muss">3</div><div class="tut-rlabel">Muss</div></div><div class="tut-sep"></div><div class="tut-prio"><div class="tut-ring soll">7</div><div class="tut-rlabel">Sollte</div></div><div class="tut-sep"></div><div class="tut-prio"><div class="tut-ring kann">12</div><div class="tut-rlabel">Kann</div></div></div>'
+  },
+  {
+    title: "Signalkarte",
+    text: "Jede Karte zeigt ein relevantes Branchensignal. Klicke auf den <strong>ⓘ-Button</strong> rechts oben, um die ausführliche Erläuterung zu lesen. Über den <strong>⋮-Button</strong> daneben kannst du das Signal ausblenden oder direkt eine Aufgabe anlegen.",
+    illus: '<div class="tut-card" style="max-width:340px"><div class="tut-card-top"><div class="tut-badge muss"></div><div class="tut-card-title">Neue Abrechnungsregeln für Prophylaxe ab Q2</div><div class="tut-card-icons"><div class="tut-icon" style="font-weight:700;font-style:italic">i</div><div class="tut-icon">⋮</div></div></div><div class="tut-card-text">Ab April gelten neue KZV-Vorgaben für die GOZ-Abrechnung von ...</div></div>'
+  },
+  {
+    title: "Filter & Sortierung",
+    text: "Mit dem <strong>Filter-Button</strong> kannst du die Anzeige nach Kategorie oder Aufgabenstatus einschränken. Aktive Filter werden durch eine Zahl im Button angezeigt. Über <strong>Sortierung</strong> wählst du, ob nach Priorität, Datum oder offenen Aufgaben sortiert wird.",
+    illus: '<div style="display:flex;flex-direction:column;gap:10px;width:100%"><div class="tut-ctrl-bar"><div class="tut-ctrl-btn tut-ctrl-active"><svg width="11" height="11" viewBox="0 0 12 12" fill="currentColor"><path d="M1 2h10M3 6h6M5 10h2"/><path stroke="currentColor" stroke-width="1.5" fill="none" d="M1 2h10M3 6h6M5 10h2"/></svg>Filter <span style="background:var(--navy);color:#fff;border-radius:8px;padding:1px 5px;font-size:9px">1</span> <span class="tut-chev">▲</span></div><div class="tut-ctrl-btn">Sortierung <span class="tut-chev">▼</span></div></div><div class="tut-dropdown"><div class="tut-dropdown-item active"><div class="tut-check on"></div> Behandlung</div><div class="tut-dropdown-item"><div class="tut-check"></div> Abrechnung</div><div class="tut-dropdown-item"><div class="tut-check"></div> Personal</div></div></div>'
+  },
+  {
+    title: "Aufgabe anlegen",
+    text: "Direkt aus einer Signalkarte kannst du eine Aufgabe erstellen: Öffne den <strong>⋮-Button</strong> und wähle \"+ Aufgabe anlegen\". Du kannst eine Handlungsvariante auswählen, eine Frist setzen und die Aufgabe einem Teammitglied zuweisen.",
+    illus: '<div style="display:flex;flex-direction:column;gap:6px;align-items:flex-start"><div class="tut-ctrl-btn" style="cursor:default">⋮ Optionen <span class="tut-chev">▲</span></div><div class="tut-todo-dropdown"><div class="tut-todo-item hl">+ Aufgabe anlegen</div><div class="tut-todo-item">ⓘ Ausführliche Info</div><div class="tut-todo-item">🚫 Signal ausblenden</div></div></div>'
+  },
+  {
+    title: "Aufgaben im Blick",
+    text: "Unter <strong>Aufgaben</strong> im Menü findest du alle offenen und erledigten Todos deiner Praxis. Sobald du oder ein Teammitglied eine neue Aufgabe erhält, erscheint ein roter Badge-Zähler im Menü.",
+    illus: '<div class="tut-nav"><div class="tut-nav-item active">Dashboard</div><div class="tut-nav-item" style="position:relative">Aufgaben<span class="tut-nav-badge">2</span></div><div class="tut-nav-item">Einstellungen</div></div>'
+  },
+  {
+    title: "Praxisprofil & Einstellungen",
+    text: "Unter <strong>Einstellungen</strong> pflegst du dein Praxisprofil: Fachrichtung, Zulassungsstatus und Praxisstruktur. Diese Angaben steuern, welche Signale dir angezeigt werden. Das war's — viel Erfolg!",
+    illus: '<div class="tut-card" style="max-width:320px"><div style="font-size:11px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.07em;margin-bottom:10px">Praxisprofil</div><div style="display:grid;grid-template-columns:1fr 1fr;gap:8px"><div style="font-size:11px;color:var(--muted)">Fachrichtung<br><strong style="color:var(--text)">Zahnmedizin</strong></div><div style="font-size:11px;color:var(--muted)">Zulassung<br><strong style="color:var(--text)">GKV + PKV</strong></div><div style="font-size:11px;color:var(--muted)">Struktur<br><strong style="color:var(--text)">Einzelpraxis</strong></div><div style="font-size:11px;color:var(--muted)">Bundesland<br><strong style="color:var(--text)">NRW</strong></div></div></div>'
+  }
 ];
 var _tutIdx = 0;
 
@@ -942,7 +1006,8 @@ function _renderTutStep() {
   var s = _tutSteps[_tutIdx], total = _tutSteps.length;
   document.getElementById('tut-step-label').textContent = 'Schritt ' + (_tutIdx+1) + ' von ' + total;
   document.getElementById('tut-title').textContent = s.title;
-  document.getElementById('tut-text').textContent = s.text;
+  document.getElementById('tut-text').innerHTML = s.text;
+  document.getElementById('tut-illus').innerHTML = s.illus || '';
   document.getElementById('tut-next-btn').innerHTML = _tutIdx < total-1 ? 'Weiter &rarr;' : 'Fertig &#10004;';
   var dots = document.getElementById('tut-dots');
   dots.innerHTML = '';
