@@ -1139,7 +1139,7 @@ Schreibe klar, direkt und ohne Fachjargon. Maximal 300 Wörter gesamt."""
 
     try:
         message = client.messages.create(
-            model="claude-haiku-5-5",
+            model="claude-haiku-4-5",
             max_tokens=600,
             messages=[{"role": "user", "content": prompt}]
         )
