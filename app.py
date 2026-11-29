@@ -940,18 +940,22 @@ def inject_globals():
     eid  = session.get("entity_id")
     role = session.get("role")
 
+    # In view_as mode use the impersonated entity/role for badge and entity context
+    eff_eid  = session.get("view_as_entity_id") or eid
+    eff_role = session.get("view_as_role") or role
+
     entity_users = []
-    if role in ("admin", "superadmin") and eid:
-        entity_users = [u for u in load_users() if u.get("entity_id") == eid]
+    if eff_role in ("admin", "superadmin") and eff_eid:
+        entity_users = [u for u in load_users() if u.get("entity_id") == eff_eid]
 
     badge = 0
     if uid:
         todos = load_todos()
-        if role in ("admin", "superadmin"):
+        if eff_role in ("admin", "superadmin"):
             # open todos for entity + unread done-notifications
             badge = sum(
                 1 for t in todos
-                if t.get("entity_id") == eid and (
+                if t.get("entity_id") == eff_eid and (
                     (not t.get("done")) or
                     (t.get("done") and t.get("assigned_by") == uid and not t.get("admin_read_at"))
                 )
@@ -969,7 +973,7 @@ def inject_globals():
         sa_unread             = sum(1 for n in load_notifications() if not n.get("read"))
 
     return {
-        "todo_categories":         entity_todo_categories(eid),
+        "todo_categories":         entity_todo_categories(eff_eid),
         "pending_todos":           badge,
         "entity_users":            entity_users,
         "all_entities":            all_entities,
@@ -1867,10 +1871,13 @@ def todos():
     uid  = session.get("user_id")
     eid  = session.get("entity_id")
     role = session.get("role")
+    # In view_as mode use the impersonated entity/role
+    eff_eid  = session.get("view_as_entity_id") or eid
+    eff_role = session.get("view_as_role") or role
     all_todos = load_todos()
 
-    if role in ("admin", "superadmin"):
-        my_todos = [t for t in all_todos if t.get("entity_id") == eid]
+    if eff_role in ("admin", "superadmin"):
+        my_todos = [t for t in all_todos if t.get("entity_id") == eff_eid]
         # Mark done-notifications as read for this admin
         changed = False
         for t in all_todos:
@@ -1890,17 +1897,17 @@ def todos():
         if changed:
             save_todos(all_todos)
 
-    all_users  = [u for u in load_users() if u.get("entity_id") == eid]
+    all_users  = [u for u in load_users() if u.get("entity_id") == eff_eid]
     sig_map    = {s["id"]: s for s in load_signal_final().get("signals", [])}
     user_map   = {u["id"]: u for u in all_users}
-    cats       = entity_todo_categories(eid)
+    cats       = entity_todo_categories(eff_eid)
     today      = datetime.now().strftime("%Y-%m-%d")
-    entity_obj = get_entity(eid) or {}
+    entity_obj = get_entity(eff_eid) or {}
     entity_teams = entity_obj.get("teams", [])
     return render_template("todos.html",
         todos=my_todos, sig_map=sig_map, user_map=user_map,
         categories=cats, today=today, entity_users=all_users,
-        role=role, current_user_id=uid, entity_teams=entity_teams)
+        role=eff_role, current_user_id=uid, entity_teams=entity_teams)
 
 @app.route("/todos/new", methods=["POST"])
 @role_required("admin", "superadmin")
