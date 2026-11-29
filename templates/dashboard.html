@@ -591,8 +591,8 @@
   var name  = document.getElementById('greeting-name');
   var status = document.getElementById('greeting-status');
   if (label) label.textContent = days[now.getDay()] + ', ' + now.getDate() + '. ' + months[now.getMonth()];
-  {% if current_user and current_user.name %}
-  var firstName = {{ current_user.name | tojson }}.split(' ')[0];
+  {% if session.get('name') %}
+  var firstName = {{ session.get('name') | tojson }}.split(' ')[0];
   if (name) name.textContent = greet + ', ' + firstName + '.';
   {% else %}
   if (name) name.textContent = greet + '.';
