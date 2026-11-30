@@ -336,18 +336,9 @@
   .prio-badge.muss   { background: rgba(176,48,96,.12);  color: var(--s-action); }
   .prio-badge.sollte { background: rgba(196,120,14,.12); color: var(--s-announced); }
   .prio-badge.kann   { background: rgba(37,122,88,.12);  color: var(--s-active); }
-  @media (prefers-color-scheme: dark) {
-    .prio-badge.muss   { background: rgba(176,48,96,.28); }
-    .prio-badge.sollte { background: rgba(196,120,14,.28); }
-    .prio-badge.kann   { background: rgba(37,122,88,.28); }
-  }
   .reporting-badge { display: inline-flex; padding: 2px 7px; border-radius: 4px; font-size: 9px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; white-space: nowrap; flex-shrink: 0; margin-left: 5px; }
   .reporting-badge.neu    { background: rgba(29,61,40,.12); color: var(--navy); }
   .reporting-badge.update { background: rgba(184,107,26,.12); color: var(--s-announced); }
-  @media (prefers-color-scheme: dark) {
-    .reporting-badge.neu    { background: rgba(29,61,40,.3); }
-    .reporting-badge.update { background: rgba(184,107,26,.3); }
-  }
 
   .card-title { font-family: Georgia, "Times New Roman", serif; font-size: 16px; font-weight: normal; line-height: 1.4; color: var(--text); text-wrap: balance; margin-bottom: 8px; }
   /* collapsed: only deadline visible in meta row */
@@ -369,7 +360,6 @@
   .card-action-link { display: none; font-size: 13px; font-weight: 700; color: var(--navy); text-decoration: none; letter-spacing: -.01em; }
   .card.open .card-action-link { display: inline-flex; align-items: center; gap: 5px; margin-top: 12px; }
   .card-action-link:hover { text-decoration: underline; }
-  @media (prefers-color-scheme: dark) { .card-action-link { color: #90b8f0; } }
 
   /* expanded detail */
   .card-detail { display: none; font-size: 13px; color: var(--muted); line-height: 1.6; margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--border); }

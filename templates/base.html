@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="de">
+<html lang="de" style="color-scheme: light">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -26,22 +26,7 @@
       --radius: 8px;
       --shadow: 0 1px 3px rgba(20,40,25,.06), 0 4px 12px rgba(20,40,25,.04);
     }
-    @media (prefers-color-scheme: dark) {
-      :root {
-        --bg:       #141A12;
-        --surface:  #1C2419;
-        --surface2: #222C1E;
-        --border:   #2E3D28;
-        --text:     #DDE8D8;
-        --muted:    #7A9480;
-        --faint:    #4A6050;
-        --navy:     #4A9E66;
-        --s-action:    #E06040;
-        --s-active:    #4AAA78;
-        --s-announced: #D08040;
-        --shadow:   0 1px 4px rgba(0,0,0,.3), 0 6px 16px rgba(0,0,0,.2);
-      }
-    }
+    /* Dark Mode deaktiviert — App ist bewusst light-only */
     body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif; background: var(--bg); color: var(--text); min-height: 100vh; font-size: 14px; line-height: 1.5; }
 
     /* Header */
@@ -143,10 +128,6 @@
     .flash { padding: 10px 14px; border-radius: var(--radius); font-size: 13px; margin-bottom: 8px; }
     .flash.success { background: #e8f5ee; color: #1a5c3d; border: 1px solid #b2dfc6; }
     .flash.error   { background: #fceaef; color: #8a1a40; border: 1px solid #f4b8cc; }
-    @media (prefers-color-scheme: dark) {
-      .flash.success { background: rgba(37,122,88,.15); color: #5dd4a0; border-color: rgba(37,122,88,.3); }
-      .flash.error   { background: rgba(176,48,96,.15); color: #f090b4; border-color: rgba(176,48,96,.3); }
-    }
     @media (max-width: 760px) { .flash-list { padding: 0 16px; } }
 
     /* Utility */
@@ -177,9 +158,6 @@
       overflow-y:auto;
     }
     body.sa-mode .sa-sidebar { display:flex; }
-    @media (prefers-color-scheme: dark) {
-      .sa-sidebar { background: #1e1e1e !important; }
-    }
     :root[data-theme="dark"] .sa-sidebar { background: #1e1e1e !important; }
     :root[data-theme="light"] .sa-sidebar { background: #f7f8f6 !important; }
     .sa-sidebar-brand { padding:20px 20px 16px; font-family:Georgia,serif; font-size:15px; font-weight:normal; color:var(--text); text-decoration:none; display:block; border-bottom:1px solid var(--border); }
@@ -259,10 +237,6 @@
     .view-as-banner { background:#FEF3C7; border-bottom:1px solid #F59E0B; padding:8px 24px; display:flex; align-items:center; justify-content:space-between; font-size:13px; color:#92400E; }
     .view-as-banner a { color:#92400E; font-weight:600; text-decoration:none; border:1px solid currentColor; border-radius:4px; padding:2px 10px; }
     .view-as-banner a:hover { background:rgba(0,0,0,.05); }
-    @media (prefers-color-scheme:dark) {
-      .view-as-banner { background:rgba(245,158,11,.12); border-color:rgba(245,158,11,.3); color:#FDE68A; }
-      .view-as-banner a { color:#FDE68A; }
-    }
 
     /* ── User-Menü (Initialen + Dropdown) ───────────────────────── */
     .user-menu-wrap { position:relative; }
