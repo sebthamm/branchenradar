@@ -59,6 +59,23 @@ def _append_history(entry):
     hist.insert(0, entry)
     _save(THEO_HISTORY_FILE, hist[:10])
 
+def _parse_groups(text: str):
+    """Versucht ein JSON-Array aus text zu extrahieren. Gibt None zurück bei Fehler."""
+    # Markdown-Blöcke entfernen
+    text = re.sub(r"```(?:json)?\s*", "", text).strip()
+    # Erstes äußerstes Array suchen
+    match = re.search(r"\[.*\]", text, re.DOTALL)
+    if not match:
+        return None
+    try:
+        result = json.loads(match.group(0))
+        if isinstance(result, list):
+            return result
+    except json.JSONDecodeError:
+        pass
+    return None
+
+
 def run(theo_cfg: dict, api_key: str, status_callback=None) -> dict:
     """
     Führt einen Theo-Lauf durch.
@@ -117,8 +134,29 @@ def run(theo_cfg: dict, api_key: str, status_callback=None) -> dict:
     raw_text = msg.content[0].text if msg.content else "[]"
 
     _step("Antwort verarbeiten — Gruppen werden geschrieben…")
-    match = re.search(r"\[.*\]", raw_text, re.DOTALL)
-    groups = json.loads(match.group(0)) if match else []
+    groups = _parse_groups(raw_text)
+    if groups is None:
+        # Retry: ask Claude to return only clean JSON
+        log.warning("Theo: erster JSON-Parse fehlgeschlagen — Retry mit Korrektur-Prompt")
+        retry_msg = client.messages.create(
+            model=model, max_tokens=4096,
+            messages=[
+                {"role": "user", "content": prompt},
+                {"role": "assistant", "content": raw_text},
+                {"role": "user", "content": (
+                    "Deine Antwort enthielt kein valides JSON-Array. "
+                    "Gib NUR das JSON-Array zurück, ohne Erklärungen, ohne Markdown-Blöcke, "
+                    "ohne Kommentare. Beispiel: [[\"id1\",\"id2\"],[\"id3\",\"id4\"]]"
+                )},
+            ]
+        )
+        in_tok  += retry_msg.usage.input_tokens  if retry_msg.usage else 0
+        out_tok += retry_msg.usage.output_tokens if retry_msg.usage else 0
+        raw_text = retry_msg.content[0].text if retry_msg.content else "[]"
+        groups = _parse_groups(raw_text)
+        if groups is None:
+            log.error("Theo: JSON-Parse nach Retry fehlgeschlagen — leere Gruppen")
+            groups = []
 
     existing = _load(SIGNAL_MATCHES, [])
     if not isinstance(existing, list):
