@@ -2935,7 +2935,8 @@ def _apply_sol_schedule(cfg):
         return  # triggered by Nils or Maja — no own schedule
     interval_days = int(sol.get("interval_days") or 7)
     time_str      = sol.get("schedule_time", "06:00")
-    start_d       = _make_interval_start(time_str, interval_days)
+    last_run      = _last_run_from_history(SOL_HISTORY_FILE)
+    start_d       = _make_interval_start(time_str, interval_days, last_run_at=last_run)
     _scheduler.add_job(
         _sol_scheduled_job,
         IntervalTrigger(days=interval_days, start_date=start_d),
@@ -2989,10 +2990,8 @@ def _apply_maja_schedule(cfg):
         _msd = _dt3.datetime.strptime(next_date_str, "%Y-%m-%d").replace(
             hour=int(hour), minute=int(minute), second=0)
     except Exception:
-        _now = _dt3.datetime.now()
-        _cand = _now.replace(hour=int(hour), minute=int(minute), second=0, microsecond=0)
-        if _cand <= _now: _cand += _dt3.timedelta(days=1)
-        _msd = _cand
+        _last = _last_run_from_history(MAJA_HISTORY_FILE)
+        _msd = _make_interval_start(s_time, interval_days, last_run_at=_last)
     _scheduler.add_job(_maja_scheduled_job, _MajaIT(days=interval_days, start_date=_msd),
                        id=job_id, replace_existing=True)
 
@@ -3088,18 +3087,14 @@ def _apply_nils_schedule(cfg):
         hour, minute = "8", "0"
     from apscheduler.triggers.interval import IntervalTrigger
     import datetime as _dt
-    # Determine start_date from next_run_date config (or next occurrence of time)
+    # Determine start_date: explicit next_run_date > history-based > next occurrence
     next_date_str = nils.get("next_run_date", "")
     try:
         start_d = _dt.datetime.strptime(next_date_str, "%Y-%m-%d").replace(
             hour=int(hour), minute=int(minute), second=0)
     except Exception:
-        # No date set: use next occurrence of the time (today if not passed, else tomorrow)
-        now = _dt.datetime.now()
-        candidate = now.replace(hour=int(hour), minute=int(minute), second=0, microsecond=0)
-        if candidate <= now:
-            candidate += _dt.timedelta(days=1)
-        start_d = candidate
+        last_run = _last_run_from_history(NILS_HISTORY_FILE)
+        start_d = _make_interval_start(s_time, interval_days, last_run_at=last_run)
     _scheduler.add_job(
         _nils_scheduled_job,
         IntervalTrigger(days=interval_days, start_date=start_d),
@@ -3136,17 +3131,48 @@ def _all_done(*keys):
 import threading as _sched_threading
 import datetime as _sched_dt
 
-def _make_interval_start(time_str, interval_days):
-    """Return next start_date for an IntervalTrigger at time_str."""
+def _make_interval_start(time_str, interval_days, last_run_at=None):
+    """Return next start_date for an IntervalTrigger at time_str.
+
+    If last_run_at (datetime or ISO string) is given, the ideal next run is
+    last_run_at + interval_days.  If that moment is still in the future it is
+    used directly.  If it has already passed, the next occurrence of time_str
+    today-or-tomorrow is returned so the interval picks up without a long gap.
+    """
     try:
         hour, minute = time_str.split(":")
     except Exception:
         hour, minute = "6", "0"
     now = _sched_dt.datetime.now()
+    if last_run_at is not None:
+        try:
+            if isinstance(last_run_at, str):
+                last_run_at = _sched_dt.datetime.strptime(
+                    last_run_at[:19], "%Y-%m-%d %H:%M:%S")
+            ideal = last_run_at + _sched_dt.timedelta(days=interval_days)
+            ideal = ideal.replace(hour=int(hour), minute=int(minute), second=0, microsecond=0)
+            if ideal > now:
+                return ideal
+        except Exception:
+            pass
     cand = now.replace(hour=int(hour), minute=int(minute), second=0, microsecond=0)
     if cand <= now:
         cand += _sched_dt.timedelta(days=1)
     return cand
+
+
+def _last_run_from_history(history_file):
+    """Return the most recent run_at string from a history JSON file, or None."""
+    try:
+        if not os.path.exists(history_file):
+            return None
+        with open(history_file, encoding="utf-8") as _f:
+            entries = json.load(_f)
+        if not entries:
+            return None
+        return entries[-1].get("run_at")
+    except Exception:
+        return None
 
 def _run_fetcher(module_name, after_job_fn=None, label=""):
     """Import and run a fetcher module, then optionally trigger a follow-up job."""
@@ -3329,9 +3355,11 @@ def _apply_fletcher_schedule(cfg):
             start = _dt2.datetime.strptime(start_date_str, "%Y-%m-%d").replace(
                 hour=int(h), minute=int(m), second=0, microsecond=0)
         except Exception:
-            start = _make_interval_start(fl.get("schedule_time", "06:00"), days)
+            last_run = _last_run_from_history(FLETCHER_HISTORY_FILE)
+            start = _make_interval_start(fl.get("schedule_time", "06:00"), days, last_run_at=last_run)
     else:
-        start = _make_interval_start(fl.get("schedule_time", "06:00"), days)
+        last_run = _last_run_from_history(FLETCHER_HISTORY_FILE)
+        start = _make_interval_start(fl.get("schedule_time", "06:00"), days, last_run_at=last_run)
     _scheduler.add_job(_fletcher_scheduled_job, _IT(days=days, start_date=start),
                        id=job_id, replace_existing=True)
     import logging; logging.getLogger("scheduler").info(
@@ -3395,9 +3423,11 @@ def _apply_frank_schedule(cfg):
             start = _dt3.datetime.strptime(start_date_str, "%Y-%m-%d").replace(
                 hour=int(h), minute=int(m), second=0, microsecond=0)
         except Exception:
-            start = _make_interval_start(fr.get("schedule_time", "06:00"), days)
+            last_run = _last_run_from_history(FRANK_HISTORY_FILE)
+            start = _make_interval_start(fr.get("schedule_time", "06:00"), days, last_run_at=last_run)
     else:
-        start = _make_interval_start(fr.get("schedule_time", "06:00"), days)
+        last_run = _last_run_from_history(FRANK_HISTORY_FILE)
+        start = _make_interval_start(fr.get("schedule_time", "06:00"), days, last_run_at=last_run)
     _scheduler.add_job(_frank_scheduled_job, _IT(days=days, start_date=start),
                        id=job_id, replace_existing=True)
     import logging; logging.getLogger("scheduler").info(
@@ -3471,9 +3501,11 @@ def _apply_pdf_schedule(cfg):
             start = _dt_pdf.datetime.strptime(start_date_str, "%Y-%m-%d").replace(
                 hour=int(h), minute=int(m), second=0, microsecond=0)
         except Exception:
-            start = _make_interval_start(pdf.get("schedule_time", "07:00"), days)
+            last_run = _last_run_from_history(MATS_HISTORY_FILE)
+            start = _make_interval_start(pdf.get("schedule_time", "07:00"), days, last_run_at=last_run)
     else:
-        start = _make_interval_start(pdf.get("schedule_time", "07:00"), days)
+        last_run = _last_run_from_history(MATS_HISTORY_FILE)
+        start = _make_interval_start(pdf.get("schedule_time", "07:00"), days, last_run_at=last_run)
     _scheduler.add_job(_mats_scheduled_job, _IT(days=days, start_date=start),
                        id=job_id, replace_existing=True)
     import logging; logging.getLogger("scheduler").info(
@@ -3547,9 +3579,11 @@ def _apply_search_schedule(cfg):
             start = _dt_srch.datetime.strptime(start_date_str, "%Y-%m-%d").replace(
                 hour=int(h), minute=int(m), second=0, microsecond=0)
         except Exception:
-            start = _make_interval_start(search.get("schedule_time", "07:30"), days)
+            last_run = _last_run_from_history(LENA_HISTORY_FILE)
+            start = _make_interval_start(search.get("schedule_time", "07:30"), days, last_run_at=last_run)
     else:
-        start = _make_interval_start(search.get("schedule_time", "07:30"), days)
+        last_run = _last_run_from_history(LENA_HISTORY_FILE)
+        start = _make_interval_start(search.get("schedule_time", "07:30"), days, last_run_at=last_run)
     _scheduler.add_job(_lena_scheduled_job, _IT(days=days, start_date=start),
                        id=job_id, replace_existing=True)
     import logging; logging.getLogger("scheduler").info(
@@ -3597,7 +3631,8 @@ def _apply_theo_schedule(cfg):
         return  # triggered by predecessor, no own timer
     from apscheduler.triggers.interval import IntervalTrigger as _IT
     days = int(th.get("interval_days") or 7)
-    start = _make_interval_start(th.get("schedule_time", "08:00"), days)
+    last_run = _last_run_from_history(THEO_HISTORY_FILE)
+    start = _make_interval_start(th.get("schedule_time", "08:00"), days, last_run_at=last_run)
     _scheduler.add_job(_theo_scheduled_job, _IT(days=days, start_date=start),
                        id=job_id, replace_existing=True)
 
@@ -3629,7 +3664,8 @@ def _apply_ida_schedule(cfg):
         return  # triggered by Theo, no own timer
     from apscheduler.triggers.interval import IntervalTrigger as _IT
     days = int(ida.get("interval_days") or 7)
-    start = _make_interval_start(ida.get("schedule_time", "08:00"), days)
+    last_run = _last_run_from_history(IDA_HISTORY_FILE)
+    start = _make_interval_start(ida.get("schedule_time", "08:00"), days, last_run_at=last_run)
     _scheduler.add_job(_ida_scheduled_job, _IT(days=days, start_date=start),
                        id=job_id, replace_existing=True)
 
