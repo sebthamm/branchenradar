@@ -54,7 +54,7 @@ def run():
     for source in feed_sources:
         feed_eps = [
             e for e in source.get("endpoints", [])
-            if e.get("agent") == "feed" and e.get("url")
+            if e.get("agent") == "feed" and e.get("url") and not e.get("disabled")
         ]
         for ep in feed_eps:
             url   = ep["url"]
@@ -67,7 +67,20 @@ def run():
                     request_headers={"User-Agent": "Branchenradar-Fletcher/1.0"}
                 )
                 if feed.bozo and not feed.entries:
-                    raise Exception(str(feed.bozo_exception)[:120])
+                    # Zweiter Versuch: via requests abrufen, dann feedparser den Content parsen
+                    # lassen — umgeht Encoding-Fehler die feedparser beim direkten URL-Aufruf hat
+                    try:
+                        import requests as _req
+                        resp = _req.get(url, timeout=15,
+                                        headers={"User-Agent": "Branchenradar-Fletcher/1.0"})
+                        resp.raise_for_status()
+                        feed2 = feedparser.parse(resp.content)
+                        if feed2.entries:
+                            feed = feed2
+                        else:
+                            raise Exception(str(feed.bozo_exception)[:120])
+                    except Exception as _e2:
+                        raise Exception(str(feed.bozo_exception)[:120]) from _e2
 
                 new_entries = []
                 for entry in feed.entries:

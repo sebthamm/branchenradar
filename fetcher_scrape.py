@@ -124,7 +124,7 @@ def run():
     for source in scrape_sources:
         scrape_eps = [
             e for e in source.get("endpoints", [])
-            if e.get("agent") == "scrape" and e.get("url")
+            if e.get("agent") == "scrape" and e.get("url") and not e.get("disabled")
         ]
         for ep in scrape_eps:
             url      = ep["url"]
