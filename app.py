@@ -8,7 +8,7 @@ import uuid
 import zipfile
 import bcrypt
 import subprocess
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, timezone
 from functools import wraps
 from flask import (
     Flask, render_template, request, redirect, url_for,
@@ -2359,7 +2359,7 @@ def fetcher_feed_run():
             if os.path.exists(FETCHER_FEED_OUTPUT):
                 _d = json.load(open(FETCHER_FEED_OUTPUT, encoding="utf-8"))
             _append_agent_history(FLETCHER_HISTORY_FILE, {
-                "run_at": _d.get("run_at", datetime.utcnow().strftime("%Y-%m-%d %H:%M:%S")),
+                "run_at": _now_berlin(),
                 "new_entries_total": _d.get("new_entries_total", 0),
                 "sources_checked":   _d.get("sources_checked", 0),
                 "sources_ok":        _d.get("sources_ok", 0),
@@ -2417,7 +2417,7 @@ def fetcher_scrape_run():
             if os.path.exists(FETCHER_SCRAPE_OUTPUT):
                 _d = json.load(open(FETCHER_SCRAPE_OUTPUT, encoding="utf-8"))
             _append_agent_history(FRANK_HISTORY_FILE, {
-                "run_at": _d.get("run_at", datetime.utcnow().strftime("%Y-%m-%d %H:%M:%S")),
+                "run_at": _now_berlin(),
                 "new_entries_total": _d.get("new_entries_total", 0),
                 "sources_checked":   _d.get("sources_checked", 0),
                 "sources_ok":        _d.get("sources_ok", 0),
@@ -2475,7 +2475,7 @@ def fetcher_pdf_run():
         try:
             _d = json.load(open(MATS_OUTPUT_FILE, encoding="utf-8")) if os.path.exists(MATS_OUTPUT_FILE) else {}
             _append_agent_history(MATS_HISTORY_FILE, {
-                "run_at": _d.get("run_at", datetime.utcnow().strftime("%Y-%m-%d %H:%M:%S")),
+                "run_at": _now_berlin(),
                 "pdfs_checked":      _d.get("pdfs_checked", 0),
                 "new_entries_total": _d.get("new_entries_total", 0),
                 "sources_ok":        _d.get("sources_ok", 0),
@@ -2496,7 +2496,7 @@ def fetcher_search_run():
         try:
             _d = json.load(open(LENA_OUTPUT_FILE, encoding="utf-8")) if os.path.exists(LENA_OUTPUT_FILE) else {}
             _append_agent_history(LENA_HISTORY_FILE, {
-                "run_at": _d.get("run_at", datetime.utcnow().strftime("%Y-%m-%d %H:%M:%S")),
+                "run_at": _now_berlin(),
                 "new_entries_total": _d.get("new_entries_total", 0),
                 "sources_ok":        _d.get("sources_ok", 0),
                 "sources_error":     _d.get("sources_error", 0),
@@ -2846,7 +2846,7 @@ def _generate_tool_insights_persist(agent_name, agent_role, history, latest_run,
     resp_data = result.get_json() if hasattr(result, 'get_json') else {}
     if resp_data.get("ok") and resp_data.get("insights"):
         existing = _load_tool_insights(insights_file)
-        run_at = datetime.utcnow().strftime("%Y-%m-%d %H:%M")
+        run_at = _now_berlin()
         saved = 0
         for p in resp_data["insights"]:
             entry = {
@@ -3303,7 +3303,7 @@ def _fred_scheduled_job():
         fred_status_path = os.path.join(DATA_DIR, "fred_status.json")
         _status_data = json.load(open(fred_status_path, encoding="utf-8")) if os.path.exists(fred_status_path) else {}
         _append_agent_history(FRED_HISTORY_FILE, {
-            "run_at":          _status_data.get("run_at", datetime.utcnow().strftime("%Y-%m-%d %H:%M:%S")),
+            "run_at":          _now_berlin(),
             "candidates_in":   _status_data.get("candidates_in", 0),
             "signals_new":     _status_data.get("signals_new", 0),
             "cost_usd":        _status_data.get("cost_usd", 0),
@@ -3344,7 +3344,7 @@ def _finn_scheduled_job():
         finn_status_path = os.path.join(DATA_DIR, "finn_status.json")
         _status_data = json.load(open(finn_status_path, encoding="utf-8")) if os.path.exists(finn_status_path) else {}
         _append_agent_history(FINN_HISTORY_FILE, {
-            "run_at":          _status_data.get("run_at", datetime.utcnow().strftime("%Y-%m-%d %H:%M:%S")),
+            "run_at":          _now_berlin(),
             "candidates_in":   _status_data.get("candidates_in", 0),
             "sources_checked": _status_data.get("sources_checked", 0),
             "signals_new":     _status_data.get("signals_new", 0),
@@ -3392,7 +3392,7 @@ def _fletcher_scheduled_job():
         except Exception as e:
             log.error("Fletcher scheduled run failed: %s", e)
             _append_agent_history(FLETCHER_HISTORY_FILE, {
-                "run_at": datetime.utcnow().strftime("%Y-%m-%d %H:%M:%S"),
+                "run_at": _now_berlin(),
                 "error": str(e),
             })
             return
@@ -3401,7 +3401,7 @@ def _fletcher_scheduled_job():
             if os.path.exists(FETCHER_FEED_OUTPUT):
                 _status_data = json.load(open(FETCHER_FEED_OUTPUT, encoding="utf-8"))
             _append_agent_history(FLETCHER_HISTORY_FILE, {
-                "run_at": _status_data.get("run_at", datetime.utcnow().strftime("%Y-%m-%d %H:%M:%S")),
+                "run_at": _now_berlin(),
                 "new_entries_total": _status_data.get("new_entries_total", 0),
                 "sources_checked":   _status_data.get("sources_checked", 0),
                 "sources_ok":        _status_data.get("sources_ok", 0),
@@ -3460,7 +3460,7 @@ def _frank_scheduled_job():
         except Exception as e:
             log.error("Frank scheduled run failed: %s", e)
             _append_agent_history(FRANK_HISTORY_FILE, {
-                "run_at": datetime.utcnow().strftime("%Y-%m-%d %H:%M:%S"),
+                "run_at": _now_berlin(),
                 "error": str(e),
             })
             return
@@ -3469,7 +3469,7 @@ def _frank_scheduled_job():
             if os.path.exists(FETCHER_SCRAPE_OUTPUT):
                 _status_data = json.load(open(FETCHER_SCRAPE_OUTPUT, encoding="utf-8"))
             _append_agent_history(FRANK_HISTORY_FILE, {
-                "run_at": _status_data.get("run_at", datetime.utcnow().strftime("%Y-%m-%d %H:%M:%S")),
+                "run_at": _now_berlin(),
                 "new_entries_total": _status_data.get("new_entries_total", 0),
                 "sources_checked":   _status_data.get("sources_checked", 0),
                 "sources_ok":        _status_data.get("sources_ok", 0),
@@ -3541,7 +3541,7 @@ def _mats_scheduled_job():
             if os.path.exists(_mats_pdf_file):
                 _mats_status = json.load(open(_mats_pdf_file, encoding="utf-8"))
             _append_agent_history(MATS_HISTORY_FILE, {
-                "run_at": _mats_status.get("run_at", datetime.utcnow().strftime("%Y-%m-%d %H:%M:%S")),
+                "run_at": _now_berlin(),
                 "pdfs_checked": _mats_status.get("pdfs_checked", 0),
                 "new_entries_total": _mats_status.get("new_entries_total", 0),
                 "sources_ok": _mats_status.get("sources_ok", 0),
@@ -3619,7 +3619,7 @@ def _lena_scheduled_job():
             if os.path.exists(_lena_search_file):
                 _lena_status = json.load(open(_lena_search_file, encoding="utf-8"))
             _append_agent_history(LENA_HISTORY_FILE, {
-                "run_at": _lena_status.get("run_at", datetime.utcnow().strftime("%Y-%m-%d %H:%M:%S")),
+                "run_at": _now_berlin(),
                 "new_entries_total": _lena_status.get("new_entries_total", 0),
                 "sources_checked": _lena_status.get("sources_checked", 0),
                 "sources_ok": _lena_status.get("sources_ok", 0),
@@ -4360,6 +4360,13 @@ THEO_STATUS_FILE = os.path.join(DATA_DIR, "theo_status.json")
 THEO_HISTORY_FILE = os.path.join(DATA_DIR, "theo_history.json")
 IDA_HISTORY_FILE  = os.path.join(DATA_DIR, "ida_history.json")
 _AGENT_HISTORY_MAX = 10
+
+def _now_berlin(fmt="%Y-%m-%d %H:%M"):
+    try:
+        from zoneinfo import ZoneInfo
+        return datetime.now(ZoneInfo("Europe/Berlin")).strftime(fmt)
+    except Exception:
+        return datetime.now(timezone(timedelta(hours=1))).strftime(fmt)
 
 def _append_agent_history(path, entry):
     try:

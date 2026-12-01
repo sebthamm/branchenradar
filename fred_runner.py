@@ -138,10 +138,6 @@ def run(dry_run=False):
     if not candidates:
         log.info("Keine Feed-Kandidaten — Lauf wird übersprungen")
         if not dry_run:
-            history = _load_json(HISTORY_FILE, [])
-            history.insert(0, {**_empty_entry, "note": "Keine Kandidaten"})
-            with open(HISTORY_FILE, "w", encoding="utf-8") as f:
-                json.dump(history[:HISTORY_MAX], f, ensure_ascii=False, indent=2)
             with open(STATUS_FILE, "w", encoding="utf-8") as f:
                 json.dump(_empty_entry, f, ensure_ascii=False, indent=2)
         return _empty_entry
@@ -232,10 +228,6 @@ def run(dry_run=False):
     }
 
     if not dry_run:
-        history = _load_json(HISTORY_FILE, [])
-        history.insert(0, entry)
-        with open(HISTORY_FILE, "w", encoding="utf-8") as f:
-            json.dump(history[:HISTORY_MAX], f, ensure_ascii=False, indent=2)
         with open(STATUS_FILE, "w", encoding="utf-8") as f:
             json.dump(entry, f, ensure_ascii=False, indent=2)
 
