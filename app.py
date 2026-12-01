@@ -876,7 +876,7 @@ app.jinja_env.globals["csrf_token"] = _csrf_token
 
 _CSRF_EXEMPT_PREFIXES = ("/admin/maja/", "/admin/selector/run", "/agents/save",
                          "/deploy-webhook", "/deploy", "/admin/theo/", "/admin/ida/",
-                         "/admin/fletcher/", "/login")
+                         "/admin/fetcher/", "/login")
 
 @app.before_request
 def csrf_protect():
