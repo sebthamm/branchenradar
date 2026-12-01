@@ -1100,7 +1100,12 @@
               <div class="agent-card-meta"><span class="source-count-badge">{{ src_count }} Quell{{ 'e' if src_count == 1 else 'en' }}</span></div>
             </div>
           </div>
-          <div class="agent-card-actions"></div>
+          <div class="agent-card-actions">
+            {% if session.get('role') == 'superadmin' %}
+            <button class="btn btn-primary btn-sm" id="fred-run-btn" onclick="runFred()">&#9654; Starten</button>
+            <span id="fred-run-status" style="font-size:12px;color:var(--muted);margin-left:8px"></span>
+            {% endif %}
+          </div>
         </div>
         <div class="nils-props-toggle" onclick="toggleFredSkills()">
           <span>Freds Skills <span style="font-weight:400;color:var(--faint)">(Funktionen)</span></span>
@@ -1383,7 +1388,12 @@
               <div class="agent-card-meta"><span class="source-count-badge">{{ src_count }} Quell{{ 'e' if src_count == 1 else 'en' }}</span></div>
             </div>
           </div>
-          <div class="agent-card-actions"></div>
+          <div class="agent-card-actions">
+            {% if session.get('role') == 'superadmin' %}
+            <button class="btn btn-primary btn-sm" id="finn-run-btn" onclick="runFinn()">&#9654; Starten</button>
+            <span id="finn-run-status" style="font-size:12px;color:var(--muted);margin-left:8px"></span>
+            {% endif %}
+          </div>
         </div>
         <div class="nils-props-toggle" onclick="toggleFinnSkills()">
           <span>Finns Skills <span style="font-weight:400;color:var(--faint)">(Funktionen)</span></span>
@@ -2228,19 +2238,19 @@ async function runFrank() {
   } catch (_) {}
 })();
 
-async function runMats() {
-  const btn = document.getElementById('mats-run-btn');
-  const status = document.getElementById('mats-run-status');
-  btn.disabled = true; btn.textContent = '⏳ Läuft…';
+async function _runFetcher(url, btnId, statusId) {
+  const btn = document.getElementById(btnId);
+  const status = document.getElementById(statusId);
+  btn.disabled = true; btn.textContent = '⏳ Gestartet…';
   if (status) status.textContent = '';
   try {
-    const resp = await fetch('/admin/fetcher/pdf/run', { method: 'POST' });
+    const resp = await fetch(url, { method: 'POST' });
     const data = await resp.json();
     if (data.ok) {
-      if (status) status.textContent = '✓ Fertig';
-      setTimeout(() => { if (status) status.textContent = ''; }, 5000);
+      if (status) status.textContent = 'Läuft im Hintergrund';
+      setTimeout(() => { if (status) status.textContent = ''; }, 8000);
     } else {
-      if (status) status.textContent = 'Fehler: ' + data.error;
+      if (status) status.textContent = 'Fehler: ' + (data.error || '?');
     }
   } catch (e) {
     if (status) status.textContent = 'Netzwerkfehler';
@@ -2248,25 +2258,10 @@ async function runMats() {
   btn.disabled = false; btn.textContent = '▶ Starten';
 }
 
-async function runLena() {
-  const btn = document.getElementById('lena-run-btn');
-  const status = document.getElementById('lena-run-status');
-  btn.disabled = true; btn.textContent = '⏳ Läuft…';
-  if (status) status.textContent = '';
-  try {
-    const resp = await fetch('/admin/fetcher/search/run', { method: 'POST' });
-    const data = await resp.json();
-    if (data.ok) {
-      if (status) status.textContent = '✓ Fertig';
-      setTimeout(() => { if (status) status.textContent = ''; }, 5000);
-    } else {
-      if (status) status.textContent = 'Fehler: ' + data.error;
-    }
-  } catch (e) {
-    if (status) status.textContent = 'Netzwerkfehler';
-  }
-  btn.disabled = false; btn.textContent = '▶ Starten';
-}
+function runMats() { _runFetcher('/admin/fetcher/pdf/run',    'mats-run-btn', 'mats-run-status'); }
+function runLena() { _runFetcher('/admin/fetcher/search/run', 'lena-run-btn', 'lena-run-status'); }
+function runFred() { _runFetcher('/admin/fetcher/fred/run',   'fred-run-btn', 'fred-run-status'); }
+function runFinn() { _runFetcher('/admin/fetcher/finn/run',   'finn-run-btn', 'finn-run-status'); }
 
 // ── Collapse / expand ────────────────────────────────────────────────────────
 function toggleSection(el) {

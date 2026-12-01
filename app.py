@@ -2468,14 +2468,12 @@ LENA_OUTPUT_FILE = os.path.join(DATA_DIR, "search_runner_latest.json")
 @app.route("/admin/fetcher/pdf/run", methods=["POST"])
 @role_required("superadmin")
 def fetcher_pdf_run():
-    try:
+    def _run():
         import pdf_runner, importlib
         importlib.reload(pdf_runner)
         pdf_runner.run()
         try:
-            _d = {}
-            if os.path.exists(MATS_OUTPUT_FILE):
-                _d = json.load(open(MATS_OUTPUT_FILE, encoding="utf-8"))
+            _d = json.load(open(MATS_OUTPUT_FILE, encoding="utf-8")) if os.path.exists(MATS_OUTPUT_FILE) else {}
             _append_agent_history(MATS_HISTORY_FILE, {
                 "run_at": _d.get("run_at", datetime.utcnow().strftime("%Y-%m-%d %H:%M:%S")),
                 "pdfs_checked":      _d.get("pdfs_checked", 0),
@@ -2485,21 +2483,18 @@ def fetcher_pdf_run():
             })
         except Exception:
             pass
-        return jsonify({"ok": True})
-    except Exception as exc:
-        return jsonify({"ok": False, "error": str(exc)}), 500
+    _sched_threading.Thread(target=_run, daemon=True).start()
+    return jsonify({"ok": True})
 
 @app.route("/admin/fetcher/search/run", methods=["POST"])
 @role_required("superadmin")
 def fetcher_search_run():
-    try:
+    def _run():
         import search_runner, importlib
         importlib.reload(search_runner)
         search_runner.run()
         try:
-            _d = {}
-            if os.path.exists(LENA_OUTPUT_FILE):
-                _d = json.load(open(LENA_OUTPUT_FILE, encoding="utf-8"))
+            _d = json.load(open(LENA_OUTPUT_FILE, encoding="utf-8")) if os.path.exists(LENA_OUTPUT_FILE) else {}
             _append_agent_history(LENA_HISTORY_FILE, {
                 "run_at": _d.get("run_at", datetime.utcnow().strftime("%Y-%m-%d %H:%M:%S")),
                 "new_entries_total": _d.get("new_entries_total", 0),
@@ -2508,9 +2503,20 @@ def fetcher_search_run():
             })
         except Exception:
             pass
-        return jsonify({"ok": True})
-    except Exception as exc:
-        return jsonify({"ok": False, "error": str(exc)}), 500
+    _sched_threading.Thread(target=_run, daemon=True).start()
+    return jsonify({"ok": True})
+
+@app.route("/admin/fetcher/fred/run", methods=["POST"])
+@role_required("superadmin")
+def fetcher_fred_run():
+    _sched_threading.Thread(target=_fred_scheduled_job, daemon=True).start()
+    return jsonify({"ok": True})
+
+@app.route("/admin/fetcher/finn/run", methods=["POST"])
+@role_required("superadmin")
+def fetcher_finn_run():
+    _sched_threading.Thread(target=_finn_scheduled_job, daemon=True).start()
+    return jsonify({"ok": True})
 
 SELECTOR_STATUS_FILE = os.path.join(DATA_DIR, "selector_finder_status.json")
 MAJA_STATUS_FILE     = os.path.join(DATA_DIR, "maja_status.json")
