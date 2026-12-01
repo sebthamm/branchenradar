@@ -1531,7 +1531,12 @@
               <div class="agent-card-meta"><span class="source-count-badge">{{ src_count }} Quell{{ 'e' if src_count == 1 else 'en' }}</span></div>
             </div>
           </div>
-          <div class="agent-card-actions"></div>
+          <div class="agent-card-actions">
+            {% if session.get('role') == 'superadmin' %}
+            <button class="btn btn-primary btn-sm" id="mats-run-btn" onclick="runMats()">&#9654; Starten</button>
+            <span id="mats-run-status" style="font-size:12px;color:var(--muted);margin-left:8px"></span>
+            {% endif %}
+          </div>
         </div>
         <div class="nils-props-toggle" onclick="toggleMatsSkills()">
           <span>Mats&#8217; Skills <span style="font-weight:400;color:var(--faint)">(Funktionen)</span></span>
@@ -1669,7 +1674,12 @@
               <div class="agent-card-meta"><span class="source-count-badge">{{ src_count }} Quell{{ 'e' if src_count == 1 else 'en' }}</span></div>
             </div>
           </div>
-          <div class="agent-card-actions"></div>
+          <div class="agent-card-actions">
+            {% if session.get('role') == 'superadmin' %}
+            <button class="btn btn-primary btn-sm" id="lena-run-btn" onclick="runLena()">&#9654; Starten</button>
+            <span id="lena-run-status" style="font-size:12px;color:var(--muted);margin-left:8px"></span>
+            {% endif %}
+          </div>
         </div>
         <div class="nils-props-toggle" onclick="toggleLenaSkills()">
           <span>Lenas Skills <span style="font-weight:400;color:var(--faint)">(Funktionen)</span></span>
@@ -2217,6 +2227,46 @@ async function runFrank() {
     }
   } catch (_) {}
 })();
+
+async function runMats() {
+  const btn = document.getElementById('mats-run-btn');
+  const status = document.getElementById('mats-run-status');
+  btn.disabled = true; btn.textContent = '⏳ Läuft…';
+  if (status) status.textContent = '';
+  try {
+    const resp = await fetch('/admin/fetcher/pdf/run', { method: 'POST' });
+    const data = await resp.json();
+    if (data.ok) {
+      if (status) status.textContent = '✓ Fertig';
+      setTimeout(() => { if (status) status.textContent = ''; }, 5000);
+    } else {
+      if (status) status.textContent = 'Fehler: ' + data.error;
+    }
+  } catch (e) {
+    if (status) status.textContent = 'Netzwerkfehler';
+  }
+  btn.disabled = false; btn.textContent = '▶ Starten';
+}
+
+async function runLena() {
+  const btn = document.getElementById('lena-run-btn');
+  const status = document.getElementById('lena-run-status');
+  btn.disabled = true; btn.textContent = '⏳ Läuft…';
+  if (status) status.textContent = '';
+  try {
+    const resp = await fetch('/admin/fetcher/search/run', { method: 'POST' });
+    const data = await resp.json();
+    if (data.ok) {
+      if (status) status.textContent = '✓ Fertig';
+      setTimeout(() => { if (status) status.textContent = ''; }, 5000);
+    } else {
+      if (status) status.textContent = 'Fehler: ' + data.error;
+    }
+  } catch (e) {
+    if (status) status.textContent = 'Netzwerkfehler';
+  }
+  btn.disabled = false; btn.textContent = '▶ Starten';
+}
 
 // ── Collapse / expand ────────────────────────────────────────────────────────
 function toggleSection(el) {

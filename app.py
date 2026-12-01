@@ -2354,6 +2354,19 @@ def fetcher_feed_run():
     from fetcher_feed import run
     try:
         result = run()
+        try:
+            _d = {}
+            if os.path.exists(FETCHER_FEED_OUTPUT):
+                _d = json.load(open(FETCHER_FEED_OUTPUT, encoding="utf-8"))
+            _append_agent_history(FLETCHER_HISTORY_FILE, {
+                "run_at": _d.get("run_at", datetime.utcnow().strftime("%Y-%m-%d %H:%M:%S")),
+                "new_entries_total": _d.get("new_entries_total", 0),
+                "sources_checked":   _d.get("sources_checked", 0),
+                "sources_ok":        _d.get("sources_ok", 0),
+                "sources_error":     _d.get("sources_error", 0),
+            })
+        except Exception:
+            pass
         return jsonify({"ok": True, "result": result})
     except Exception as exc:
         return jsonify({"ok": False, "error": str(exc)}), 500
@@ -2399,6 +2412,19 @@ def fetcher_scrape_run():
     from fetcher_scrape import run
     try:
         result = run()
+        try:
+            _d = {}
+            if os.path.exists(FETCHER_SCRAPE_OUTPUT):
+                _d = json.load(open(FETCHER_SCRAPE_OUTPUT, encoding="utf-8"))
+            _append_agent_history(FRANK_HISTORY_FILE, {
+                "run_at": _d.get("run_at", datetime.utcnow().strftime("%Y-%m-%d %H:%M:%S")),
+                "new_entries_total": _d.get("new_entries_total", 0),
+                "sources_checked":   _d.get("sources_checked", 0),
+                "sources_ok":        _d.get("sources_ok", 0),
+                "sources_error":     _d.get("sources_error", 0),
+            })
+        except Exception:
+            pass
         return jsonify({"ok": True, "result": result})
     except Exception as exc:
         return jsonify({"ok": False, "error": str(exc)}), 500
@@ -2435,6 +2461,56 @@ def fetcher_scrape_export():
         mimetype="text/plain; charset=utf-8",
         headers={"Content-Disposition": f'attachment; filename="frank_{date_str}.txt"'},
     )
+
+MATS_OUTPUT_FILE = os.path.join(DATA_DIR, "pdf_runner_latest.json")
+LENA_OUTPUT_FILE = os.path.join(DATA_DIR, "search_runner_latest.json")
+
+@app.route("/admin/fetcher/pdf/run", methods=["POST"])
+@role_required("superadmin")
+def fetcher_pdf_run():
+    try:
+        import pdf_runner, importlib
+        importlib.reload(pdf_runner)
+        pdf_runner.run()
+        try:
+            _d = {}
+            if os.path.exists(MATS_OUTPUT_FILE):
+                _d = json.load(open(MATS_OUTPUT_FILE, encoding="utf-8"))
+            _append_agent_history(MATS_HISTORY_FILE, {
+                "run_at": _d.get("run_at", datetime.utcnow().strftime("%Y-%m-%d %H:%M:%S")),
+                "pdfs_checked":      _d.get("pdfs_checked", 0),
+                "new_entries_total": _d.get("new_entries_total", 0),
+                "sources_ok":        _d.get("sources_ok", 0),
+                "sources_error":     _d.get("sources_error", 0),
+            })
+        except Exception:
+            pass
+        return jsonify({"ok": True})
+    except Exception as exc:
+        return jsonify({"ok": False, "error": str(exc)}), 500
+
+@app.route("/admin/fetcher/search/run", methods=["POST"])
+@role_required("superadmin")
+def fetcher_search_run():
+    try:
+        import search_runner, importlib
+        importlib.reload(search_runner)
+        search_runner.run()
+        try:
+            _d = {}
+            if os.path.exists(LENA_OUTPUT_FILE):
+                _d = json.load(open(LENA_OUTPUT_FILE, encoding="utf-8"))
+            _append_agent_history(LENA_HISTORY_FILE, {
+                "run_at": _d.get("run_at", datetime.utcnow().strftime("%Y-%m-%d %H:%M:%S")),
+                "new_entries_total": _d.get("new_entries_total", 0),
+                "sources_ok":        _d.get("sources_ok", 0),
+                "sources_error":     _d.get("sources_error", 0),
+            })
+        except Exception:
+            pass
+        return jsonify({"ok": True})
+    except Exception as exc:
+        return jsonify({"ok": False, "error": str(exc)}), 500
 
 SELECTOR_STATUS_FILE = os.path.join(DATA_DIR, "selector_finder_status.json")
 MAJA_STATUS_FILE     = os.path.join(DATA_DIR, "maja_status.json")
