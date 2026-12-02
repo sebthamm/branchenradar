@@ -62,6 +62,35 @@
     </form>
   </div>
 
+  {# ── Dashboard-Zugang ── #}
+  <div class="card" id="dashboard-access">
+    <div class="card-title">Signal-Dashboard</div>
+    <div class="card-sub">
+      Standardmäßig können nur Admins das Signal-Dashboard sehen. Nutzer werden direkt zur ToDo-Ansicht weitergeleitet.
+      Hier kannst du einzelnen Nutzern zusätzlich Zugang zum Dashboard geben.
+    </div>
+    {% set non_admin_users = entity_users | rejectattr('role', 'equalto', 'admin') | rejectattr('role', 'equalto', 'superadmin') | list %}
+    {% if non_admin_users %}
+    <form method="post">
+      <input type="hidden" name="action" value="dashboard_access">
+      <div class="check-list" style="margin-bottom:14px">
+        {% for u in non_admin_users %}
+        <label class="check-item">
+          <input type="checkbox" name="dashboard_access_users" value="{{ u.id }}"
+                 {{ 'checked' if u.id in dashboard_access_users else '' }}>
+          {{ u.name or u.username }}
+        </label>
+        {% endfor %}
+      </div>
+      <div class="form-actions">
+        <button type="submit" class="btn btn-primary btn-sm">Speichern</button>
+      </div>
+    </form>
+    {% else %}
+    <div style="font-size:13px;color:var(--faint)">Keine weiteren Nutzer in dieser Praxis.</div>
+    {% endif %}
+  </div>
+
   {# ── Teams ── #}
   <div class="card" id="teams">
     <div class="card-title">Teams</div>

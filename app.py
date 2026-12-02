@@ -1365,6 +1365,16 @@ def dashboard():
     # When in view_as mode, use the impersonated entity/role
     entity_id   = session.get("view_as_entity_id") or session.get("entity_id")
     role        = session.get("view_as_role") or session.get("role")
+    uid         = session.get("user_id")
+
+    # Dashboard-Zugangskontrolle: Nutzer (nicht Admin) dürfen das Dashboard
+    # nur sehen, wenn die Entity ihnen explizit Zugang gegeben hat.
+    if role == "user" and entity_id:
+        _entity_obj = get_entity(entity_id)
+        _allowed_users = (_entity_obj or {}).get("dashboard_access_users") or []
+        if uid not in _allowed_users:
+            flash("Das Signal-Dashboard ist für dein Konto nicht freigeschaltet.", "info")
+            return redirect(url_for("todos"))
     if role == "superadmin" or not entity_id:
         allowed_section_ids = None  # sees everything
     else:
@@ -2392,6 +2402,8 @@ def settings():
                 if val in ("muss", "sollte", "kann"):
                     profile[cat_key] = val
             entity["category_prio_profile"] = profile
+        elif action == "dashboard_access":
+            entity["dashboard_access_users"] = request.form.getlist("dashboard_access_users")
         elif action == "teams":
             teams = []
             i = 0
@@ -2425,6 +2437,7 @@ def settings():
 
     profil_s = entity.get("praxis_profil") or {}
     cat_prio_profile = entity.get("category_prio_profile") or {}
+    dashboard_access_users = entity.get("dashboard_access_users") or []
     return render_template("settings.html", entity=entity, categories=cats,
         profil=profil_s,
         fachrichtungen=PRAXIS_FACHRICHTUNGEN,
@@ -2432,7 +2445,8 @@ def settings():
         strukturen=PRAXIS_STRUKTUR,
         bundeslaender=PRAXIS_BUNDESLAENDER,
         teams=teams, entity_users=all_users, signal_categories=CATEGORIES,
-        cat_prio_profile=cat_prio_profile)
+        cat_prio_profile=cat_prio_profile,
+        dashboard_access_users=dashboard_access_users)
 
 @app.route("/superadmin/functions")
 @role_required("superadmin")
