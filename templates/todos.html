@@ -114,6 +114,53 @@
   .done-modal textarea { width:100%; padding:8px 11px; background:var(--bg); border:1px solid var(--border); border-radius:var(--radius); font-size:13px; color:var(--text); outline:none; min-height:70px; resize:vertical; font-family:inherit; }
   .done-modal textarea:focus { border-color:var(--navy); }
   .done-modal-actions { display:flex; gap:8px; margin-top:16px; }
+
+  /* Return/question modal */
+  .return-modal-backdrop { display:none; position:fixed; inset:0; background:rgba(0,0,0,.4); z-index:600; align-items:center; justify-content:center; }
+  .return-modal-backdrop.open { display:flex; }
+  .return-modal { background:var(--surface); border:1px solid var(--border); border-radius:var(--radius); box-shadow:0 8px 40px rgba(0,0,0,.25); width:100%; max-width:420px; padding:24px 28px; }
+  @media (max-width: 500px) { .return-modal { margin: 16px; padding: 20px 16px; } }
+  .return-modal h3 { font-family:Georgia,serif; font-size:16px; font-weight:normal; margin-bottom:12px; }
+  .return-modal-tabs { display:flex; gap:4px; margin-bottom:14px; }
+  .return-tab { flex:1; padding:7px; font-size:12px; font-weight:600; border:1px solid var(--border); border-radius:5px; background:var(--surface); color:var(--muted); cursor:pointer; text-align:center; transition:all .15s; }
+  .return-tab.active { background:var(--navy); border-color:var(--navy); color:#fff; }
+  .return-modal label { display:block; font-size:11px; font-weight:600; text-transform:uppercase; letter-spacing:.06em; color:var(--muted); margin-bottom:5px; }
+  .return-modal textarea { width:100%; padding:8px 11px; background:var(--bg); border:1px solid var(--border); border-radius:var(--radius); font-size:13px; color:var(--text); outline:none; min-height:70px; resize:vertical; font-family:inherit; }
+  .return-modal textarea:focus { border-color:var(--navy); }
+  .return-modal-actions { display:flex; gap:8px; margin-top:16px; }
+
+  /* Co-assignees & Info badges */
+  .assignee-list { display:flex; flex-wrap:wrap; gap:5px; margin-top:4px; }
+  .assignee-chip { display:inline-flex; align-items:center; gap:3px; font-size:11px; border-radius:3px; padding:2px 7px; background:var(--surface2); color:var(--navy); border:1px solid var(--border); }
+  .assignee-chip.info-chip { color:var(--muted); background:var(--surface2); border-style:dashed; }
+  .assignee-chip.acked { color:var(--s-active); border-color:var(--s-active); background:color-mix(in srgb, var(--s-active) 8%, var(--surface2)); }
+
+  /* Rückfrage/Zurückgegeben status */
+  .return-status-badge { display:inline-flex; align-items:center; gap:5px; font-size:11px; font-weight:600; padding:3px 9px; border-radius:4px; margin-bottom:5px; }
+  .return-status-badge.rueckfrage { color:#b45309; background:color-mix(in srgb, #f59e0b 15%, transparent); border:1px solid #f59e0b; }
+  .return-status-badge.zurueckgegeben { color:#b91c1c; background:color-mix(in srgb, #ef4444 12%, transparent); border:1px solid #ef4444; }
+  .return-comment { font-size:12px; color:var(--muted); margin-top:5px; line-height:1.5; border-left:2px solid #f59e0b; padding-left:8px; }
+  .return-comment.zurueckgegeben { border-color:#ef4444; }
+
+  /* Info section */
+  .todo-card.info-card { border-left:3px solid #64748b; background:color-mix(in srgb, var(--surface) 95%, #64748b); }
+  .info-badge { display:inline-flex; align-items:center; gap:4px; font-size:11px; font-weight:600; color:#64748b; background:color-mix(in srgb, #64748b 10%, transparent); padding:2px 8px; border-radius:3px; margin-bottom:4px; }
+  .ack-btn { font-size:11px; font-weight:600; color:#64748b; background:var(--surface2); border:1px solid var(--border); border-radius:5px; padding:4px 10px; cursor:pointer; font-family:inherit; transition:all .15s; }
+  .ack-btn:hover { border-color:#64748b; color:var(--text); }
+
+  /* Erledigt-von badge */
+  .done-by-badge { display:inline-flex; align-items:center; gap:4px; font-size:11px; font-weight:600; color:var(--s-active); background:color-mix(in srgb, var(--s-active) 10%, transparent); padding:2px 8px; border-radius:3px; margin-bottom:4px; }
+
+  /* Manage-assignees panel */
+  .manage-panel { margin-top:8px; padding:10px 12px; background:var(--surface2); border-radius:6px; border:1px solid var(--border); }
+  .manage-panel-title { font-size:10px; font-weight:700; text-transform:uppercase; letter-spacing:.06em; color:var(--faint); margin-bottom:7px; }
+  .manage-row { display:flex; gap:6px; align-items:center; margin-bottom:6px; flex-wrap:wrap; }
+  .manage-select { font-size:11px; color:var(--text); background:var(--bg); border:1px solid var(--border); border-radius:4px; padding:4px 7px; cursor:pointer; outline:none; flex:1; min-width:120px; }
+  .manage-select:focus { border-color:var(--navy); }
+  .manage-btn { font-size:11px; font-weight:600; color:var(--navy); background:none; border:1px solid var(--navy); border-radius:4px; padding:4px 10px; cursor:pointer; font-family:inherit; transition:background .15s; white-space:nowrap; }
+  .manage-btn:hover { background:var(--navy); color:#fff; }
+  .manage-toggle { background:none; border:none; cursor:pointer; font-size:11px; color:var(--faint); padding:4px 6px; border-radius:4px; transition:color .15s; }
+  .manage-toggle:hover { color:var(--text); background:var(--surface2); }
 </style>
 {% endblock %}
 {% macro signal_ctx(t, sig) %}
@@ -244,11 +291,22 @@
     {% set assignee = user_map.get(t.assigned_to) if t.assigned_to else None %}
     {% set assigner = user_map.get(t.assigned_by) if t.assigned_by else None %}
     {% set overdue = t.deadline and t.deadline < today %}
-    <div class="todo-card {% if overdue %}overdue{% endif %}" data-done="0" data-cat="{{ t.category }}" data-deadline="{{ t.deadline or '' }}">
+    {% set is_returned = t.status in ('rueckfrage', 'zurueckgegeben') %}
+    {% set return_comment = (t.get('comments') or []) | selectattr('type', 'equalto', t.status) | list | last if is_returned else None %}
+    {% set co_assignees = t.get('co_assignees') or [] %}
+    {% set info_to_ids = t.get('info_to') or [] %}
+    {% set is_my_info = current_user_id in info_to_ids %}
+    {% if not is_my_info %}
+    <div class="todo-card {% if overdue %}overdue{% elif is_returned %}{% if t.status == 'rueckfrage' %}overdue{% else %}overdue{% endif %}{% endif %}" style="{% if t.status == 'rueckfrage' %}border-left:3px solid #f59e0b{% elif t.status == 'zurueckgegeben' %}border-left:3px solid #ef4444{% endif %}" data-done="0" data-cat="{{ t.category }}" data-deadline="{{ t.deadline or '' }}" id="todo-{{ t.id }}">
       <div class="todo-check">
         <button type="button" class="check-btn" onclick="openDoneModal('{{ t.id }}')" title="Als erledigt markieren">✓</button>
       </div>
       <div class="todo-body">
+        {% if is_returned %}
+        <div class="return-status-badge {{ t.status }}">
+          {% if t.status == 'rueckfrage' %}? Rückfrage{% else %}↩ Zurückgegeben{% endif %}
+        </div>
+        {% endif %}
         <div class="todo-cat">{{ t.category or 'ToDo' }}</div>
         {% if sig %}<div class="todo-signal">{{ sig.title }}</div>
         {% elif t.signal_title %}<div class="todo-signal">{{ t.signal_title }}</div>{% endif %}
@@ -263,6 +321,26 @@
           {% if assigner and role != 'admin' %}<span class="assign-tag">von {{ assigner.name or assigner.username }}</span>{% endif %}
           {% if t.recurring and t.recurring != 'none' %}<span style="font-size:10px;font-weight:600;color:var(--muted);background:var(--surface2);border-radius:3px;padding:2px 6px;text-transform:uppercase;letter-spacing:.04em">↻ {% if t.recurring == 'weekly' %}Wöchentl.{% elif t.recurring == 'monthly' %}Monatl.{% elif t.recurring == 'quarterly' %}Quartalsw.{% endif %}</span>{% endif %}
         </div>
+        {% if co_assignees %}
+        <div class="assignee-list">
+          {% for cid in co_assignees %}
+          {% set cu = user_map.get(cid) %}
+          {% if cu %}<span class="assignee-chip">auch: {{ cu.name or cu.username }}</span>{% endif %}
+          {% endfor %}
+        </div>
+        {% endif %}
+        {% if info_to_ids and role in ('admin','superadmin') %}
+        <div class="assignee-list" style="margin-top:4px">
+          {% for iid in info_to_ids %}
+          {% set iu = user_map.get(iid) %}
+          {% set acked = (t.get('info_acknowledged_by') or []) | selectattr('user_id', 'equalto', iid) | list %}
+          {% if iu %}<span class="assignee-chip info-chip {% if acked %}acked{% endif %}" title="Zur Info">ℹ {{ iu.name or iu.username }}{% if acked %} ✓{% endif %}</span>{% endif %}
+          {% endfor %}
+        </div>
+        {% endif %}
+        {% if is_returned and return_comment %}
+        <div class="return-comment {% if t.status == 'zurueckgegeben' %}zurueckgegeben{% endif %}">{{ return_comment.text }}</div>
+        {% endif %}
         {% if t.comment %}<div class="todo-comment">{{ t.comment }}</div>{% endif %}
       </div>
       <div class="todo-actions">
@@ -277,10 +355,74 @@
         </form>
         {% endif %}
         {% if role in ('admin','superadmin') %}
+        <button type="button" class="icon-btn" title="Rückfrage / Zurückgeben" onclick="openReturnModal('{{ t.id }}')">↩</button>
+        <button type="button" class="manage-toggle" title="Zuweisungen verwalten" onclick="toggleManagePanel('manage-{{ t.id }}')">⊕</button>
         <form method="post" action="{{ url_for('todo_delete', todo_id=t.id) }}" onsubmit="return confirm('ToDo löschen?')">
           <button type="submit" class="icon-btn" title="Löschen">✕</button>
         </form>
         {% endif %}
+      </div>
+      {% if role in ('admin','superadmin') and entity_users %}
+      <div id="manage-{{ t.id }}" class="manage-panel" style="display:none;width:100%;margin-top:6px">
+        <div class="manage-panel-title">Zuweisungen verwalten</div>
+        <form method="post" action="{{ url_for('todo_update_co_assignees', todo_id=t.id) }}">
+          <div class="manage-row">
+            <select name="co_assignees" class="manage-select" multiple size="3" title="Weitere Zuständige">
+              {% for u in entity_users %}
+              {% if u.id != t.assigned_to %}
+              <option value="{{ u.id }}" {% if u.id in co_assignees %}selected{% endif %}>{{ u.name or u.username }}</option>
+              {% endif %}
+              {% endfor %}
+            </select>
+            <button type="submit" class="manage-btn">Mitverantwortliche speichern</button>
+          </div>
+        </form>
+        <form method="post" action="{{ url_for('todo_update_info_to', todo_id=t.id) }}" style="margin-top:4px">
+          <div class="manage-row">
+            <select name="info_to" class="manage-select" multiple size="3" title="Zur Information an">
+              {% for u in entity_users %}
+              <option value="{{ u.id }}" {% if u.id in info_to_ids %}selected{% endif %}>{{ u.name or u.username }}</option>
+              {% endfor %}
+            </select>
+            <button type="submit" class="manage-btn">Zur Info speichern</button>
+          </div>
+        </form>
+      </div>
+      {% endif %}
+    </div>
+    {% endif %}
+    {% endfor %}
+    {% endif %}
+
+    {# ── Zur Info (current user is in info_to) ── #}
+    {% set info_todos = open_todos | selectattr('info_to', 'defined') | list %}
+    {% set my_info_todos = [] %}
+    {% for t in open_todos %}
+      {% if current_user_id in (t.get('info_to') or []) %}
+        {% set _ = my_info_todos.append(t) %}
+      {% endif %}
+    {% endfor %}
+    {% if my_info_todos %}
+    <div class="section-lbl" style="margin-top:24px">Zur Information</div>
+    {% for t in my_info_todos %}
+    {% set sig = sig_map.get(t.signal_id) %}
+    {% set acked = (t.get('info_acknowledged_by') or []) | selectattr('user_id', 'equalto', current_user_id) | list %}
+    <div class="todo-card info-card" data-done="0" data-cat="{{ t.category }}" data-deadline="{{ t.deadline or '' }}" id="todo-info-{{ t.id }}">
+      <div class="todo-check">
+        <form method="post" action="{{ url_for('todo_acknowledge', todo_id=t.id) }}">
+          <input type="hidden" name="next" value="{{ request.path }}">
+          <button type="submit" class="check-btn {% if acked %}ack-done{% endif %}" title="Zur Kenntnis nehmen"
+            style="{% if acked %}background:var(--s-active);border-color:var(--s-active);color:#fff{% else %}border-color:#64748b;color:#64748b{% endif %}">✓</button>
+        </form>
+      </div>
+      <div class="todo-body">
+        <div class="info-badge">ℹ Zur Information</div>
+        <div class="todo-cat">{{ t.category or 'ToDo' }}</div>
+        {% if sig %}<div class="todo-signal">{{ sig.title }}</div>
+        {% elif t.signal_title %}<div class="todo-signal">{{ t.signal_title }}</div>{% endif %}
+        {% if t.deadline %}<div class="todo-meta"><span class="deadline-tag ok">⏱ {{ t.deadline }}</span></div>{% endif %}
+        {% if t.comment %}<div class="todo-comment">{{ t.comment }}</div>{% endif %}
+        {% if acked %}<div style="font-size:11px;color:var(--s-active);margin-top:4px">Kenntnisgenommen am {{ acked[0].acknowledged_at[:10] }}</div>{% endif %}
       </div>
     </div>
     {% endfor %}
@@ -299,7 +441,7 @@
         </form>
       </div>
       <div class="todo-body">
-        <div class="notif-badge">✓ Erledigt{% if done_by %} von {{ done_by.name or done_by.username }}{% endif %}{% if t.done_at %} · {{ t.done_at[:10] }}{% endif %}</div>
+        <div class="done-by-badge">✓ Erledigt{% if done_by %} von {{ done_by.name or done_by.username }}{% endif %}{% if t.done_at %} · {{ t.done_at[:10] }}{% endif %}</div>
         <div class="todo-cat">{{ t.category or 'ToDo' }}</div>
         {% if sig %}<div class="todo-signal">{{ sig.title }}</div>
         {% elif t.signal_title %}<div class="todo-signal">{{ t.signal_title }}</div>{% endif %}
@@ -386,6 +528,27 @@
   </div>
 </div>
 
+{# ── Return/question modal ── #}
+<div class="return-modal-backdrop" id="return-modal" onclick="closeReturnModal(event)">
+  <div class="return-modal">
+    <h3>Rückgabe / Rückfrage</h3>
+    <div class="return-modal-tabs">
+      <button type="button" class="return-tab active" id="tab-rueckfrage" onclick="setReturnType('rueckfrage')">? Rückfrage stellen</button>
+      <button type="button" class="return-tab" id="tab-zurueckgegeben" onclick="setReturnType('zurueckgegeben')">↩ Zurückgeben</button>
+    </div>
+    <form method="post" id="return-form">
+      <input type="hidden" name="return_type" id="return-type-input" value="rueckfrage">
+      <input type="hidden" name="next" value="{{ request.path }}">
+      <label for="return-comment-input">Kommentar / Frage</label>
+      <textarea id="return-comment-input" name="comment_text" placeholder="Was fehlt? Was soll nochmal geprüft werden?"></textarea>
+      <div class="return-modal-actions">
+        <button type="submit" class="btn btn-primary btn-sm" id="return-submit-btn">Rückfrage senden</button>
+        <button type="button" class="btn btn-secondary btn-sm" onclick="closeReturnModal()">Abbrechen</button>
+      </div>
+    </form>
+  </div>
+</div>
+
 <script>
 let _activeFilter = 'all', _activeCat = null;
 const _today = new Date(); _today.setHours(0,0,0,0);
@@ -455,6 +618,38 @@ function toggleUpdatePanel(btn) {
   var panel = btn.nextElementSibling;
   var open = panel.style.display !== 'none';
   panel.style.display = open ? 'none' : 'block';
+}
+
+// Return/question modal
+function openReturnModal(todoId) {
+  document.getElementById('return-form').action = '/todos/' + todoId + '/return-with-comment';
+  document.getElementById('return-comment-input').value = '';
+  setReturnType('rueckfrage');
+  document.getElementById('return-modal').classList.add('open');
+  document.body.style.overflow = 'hidden';
+  document.getElementById('return-comment-input').focus();
+}
+function closeReturnModal(e) {
+  if (e && e.target !== document.getElementById('return-modal')) return;
+  document.getElementById('return-modal').classList.remove('open');
+  document.body.style.overflow = '';
+}
+function setReturnType(type) {
+  document.getElementById('return-type-input').value = type;
+  document.getElementById('tab-rueckfrage').classList.toggle('active', type === 'rueckfrage');
+  document.getElementById('tab-zurueckgegeben').classList.toggle('active', type === 'zurueckgegeben');
+  document.getElementById('return-submit-btn').textContent = type === 'rueckfrage' ? 'Rückfrage senden' : 'Zurückgeben';
+  document.getElementById('return-comment-input').placeholder = type === 'rueckfrage'
+    ? 'Was fehlt? Was soll nochmal geprüft werden?' : 'Warum wird die Aufgabe zurückgegeben?';
+}
+document.addEventListener('keydown', e => { if (e.key === 'Escape') { closeDoneModal(); closeReturnModal(); } });
+
+// Manage-panel toggle
+function toggleManagePanel(id) {
+  var p = document.getElementById(id);
+  if (!p) return;
+  p.style.display = p.style.display === 'none' ? 'flex' : 'none';
+  if (p.style.display === 'flex') p.style.flexDirection = 'column';
 }
 </script>
 {% endblock %}

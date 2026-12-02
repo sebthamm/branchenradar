@@ -1996,7 +1996,7 @@ def signal_delete(sig_id):
 @role_required("admin", "superadmin", "user")
 def todo_set_status(todo_id):
     status = request.form.get("status", "").strip()
-    if status not in ("offen", "in_bearbeitung", "erledigt", "archiviert"):
+    if status not in ("offen", "in_bearbeitung", "erledigt", "archiviert", "rueckfrage", "zurueckgegeben"):
         abort(400)
     todos = load_todos()
     for t in todos:
@@ -2006,7 +2006,7 @@ def todo_set_status(todo_id):
                 t["done"]    = True
                 t["done_at"] = __import__('datetime').datetime.now().isoformat()
                 t["done_by"] = session.get("user_id")
-            elif status == "offen" or status == "in_bearbeitung":
+            elif status in ("offen", "in_bearbeitung", "rueckfrage", "zurueckgegeben"):
                 t["done"]    = False
                 t["done_at"] = None
                 t["done_by"] = None
@@ -2073,11 +2073,14 @@ def todos():
         if changed:
             save_todos(all_todos)
     else:
-        my_todos = [t for t in all_todos if t.get("assigned_to") == uid]
+        my_todos = [t for t in all_todos if
+                    t.get("assigned_to") == uid or
+                    uid in (t.get("co_assignees") or []) or
+                    uid in (t.get("info_to") or [])]
         # Mark assignee unread as read
         changed = False
         for t in all_todos:
-            if t.get("assigned_to") == uid and not t.get("assignee_read_at"):
+            if (t.get("assigned_to") == uid or uid in (t.get("co_assignees") or [])) and not t.get("assignee_read_at"):
                 t["assignee_read_at"] = datetime.now().isoformat()
                 changed = True
         if changed:
@@ -2138,6 +2141,9 @@ def todo_new():
     uid = session.get("user_id")
     eid = session.get("view_as_entity_id") or session.get("entity_id")
     assigned_to = request.form.get("assigned_to", "").strip() or None
+    co_assignees_raw = request.form.getlist("co_assignees")
+    co_assignees = [c for c in co_assignees_raw if c and c != assigned_to]
+    info_to = [i for i in request.form.getlist("info_to") if i]
     # Titel für freie Todos (kein Signal)
     free_title = request.form.get("title", "").strip()
     # Signal-Snapshot: Kontext zum Erstellungszeitpunkt einfrieren
@@ -2164,6 +2170,9 @@ def todo_new():
         "assigned_to":     assigned_to,
         "assigned_by":     uid if assigned_to else None,
         "assigned_at":     datetime.now().isoformat() if assigned_to else None,
+        "co_assignees":    co_assignees,
+        "info_to":         info_to,
+        "info_acknowledged_by": [],
         "assignee_read_at": None,
         "admin_read_at":   None,
         "created_by":      uid,
@@ -2283,6 +2292,80 @@ def todo_reopen(todo_id):
 @role_required("admin", "superadmin")
 def todo_delete(todo_id):
     todos = [t for t in load_todos() if t["id"] != todo_id]
+    save_todos(todos)
+    return redirect(url_for("todos"))
+
+
+@app.route("/todos/<todo_id>/acknowledge", methods=["POST"])
+@login_required
+def todo_acknowledge(todo_id):
+    uid = session.get("user_id")
+    todos = load_todos()
+    for t in todos:
+        if t["id"] == todo_id:
+            if uid in (t.get("info_to") or []):
+                acked = t.get("info_acknowledged_by") or []
+                if not any(a.get("user_id") == uid for a in acked):
+                    acked.append({"user_id": uid, "acknowledged_at": datetime.now().isoformat()})
+                    t["info_acknowledged_by"] = acked
+            break
+    save_todos(todos)
+    return redirect(request.form.get("next") or url_for("todos"))
+
+
+@app.route("/todos/<todo_id>/return-with-comment", methods=["POST"])
+@role_required("admin", "superadmin")
+def todo_return_with_comment(todo_id):
+    uid = session.get("user_id")
+    return_type = request.form.get("return_type", "rueckfrage")
+    comment_text = request.form.get("comment_text", "").strip()
+    if return_type not in ("rueckfrage", "zurueckgegeben"):
+        abort(400)
+    todos = load_todos()
+    for t in todos:
+        if t["id"] == todo_id:
+            t["status"] = return_type
+            t["done"] = False
+            if comment_text:
+                comments = t.get("comments") or []
+                comments.append({
+                    "id":         str(uuid.uuid4())[:8],
+                    "user_id":    uid,
+                    "text":       comment_text,
+                    "type":       return_type,
+                    "created_at": datetime.now().isoformat(),
+                })
+                t["comments"] = comments
+            t["assignee_read_at"] = None
+            break
+    save_todos(todos)
+    return redirect(request.form.get("next") or url_for("todos"))
+
+
+@app.route("/todos/<todo_id>/update-co-assignees", methods=["POST"])
+@role_required("admin", "superadmin")
+def todo_update_co_assignees(todo_id):
+    co_ids = request.form.getlist("co_assignees")
+    todos = load_todos()
+    for t in todos:
+        if t["id"] == todo_id:
+            t["co_assignees"] = [c for c in co_ids if c and c != t.get("assigned_to")]
+            break
+    save_todos(todos)
+    return redirect(url_for("todos"))
+
+
+@app.route("/todos/<todo_id>/update-info-to", methods=["POST"])
+@role_required("admin", "superadmin")
+def todo_update_info_to(todo_id):
+    info_ids = [i for i in request.form.getlist("info_to") if i]
+    todos = load_todos()
+    for t in todos:
+        if t["id"] == todo_id:
+            t["info_to"] = info_ids
+            t["info_acknowledged_by"] = [a for a in (t.get("info_acknowledged_by") or [])
+                                         if a.get("user_id") in info_ids]
+            break
     save_todos(todos)
     return redirect(url_for("todos"))
 
