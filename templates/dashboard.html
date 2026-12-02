@@ -718,7 +718,7 @@
             <svg width="12" height="12" viewBox="0 0 12 12" fill="currentColor" style="display:block"><circle cx="6" cy="1.5" r="1.3"/><circle cx="6" cy="6" r="1.3"/><circle cx="6" cy="10.5" r="1.3"/></svg>
             {% if _tc > 0 %}<span class="todo-count-circle">{{ _tc }}</span>{% endif %}
             <div class="card-actions-menu" onclick="event.stopPropagation()">
-              <button class="card-actions-item" onclick="openTodoFromCard(this.closest('.card-actions-btn'))">Todo anlegen{% if _tc > 0 %} <span style="color:var(--muted);font-size:10px">({{ _tc }})</span>{% endif %}</button>
+              <button class="card-actions-item" onclick="openTodoFromCard(this)">Todo anlegen{% if _tc > 0 %} <span style="color:var(--muted);font-size:10px">({{ _tc }})</span>{% endif %}</button>
               <div class="card-actions-sep"></div>
               {% if session.get('role') == 'superadmin' %}
               <form method="post" action="{{ url_for('signal_toggle_hidden', sig_id=s.id) }}" style="display:contents" onclick="event.stopPropagation()">
@@ -1009,9 +1009,9 @@ document.addEventListener('click', function(e) {
   }
 });
 
-function openTodoFromCard(btn) {
-  var menu = btn.closest('.card-actions-menu');
-  var card = (menu && menu._card) || btn.closest('.card');
+function openTodoFromCard(itemBtn) {
+  var menu = itemBtn.closest('.card-actions-menu');
+  var card = (menu && menu._card) || itemBtn.closest('.card');
   var sigId = card.dataset.sigId;
   var title = card.querySelector('.card-title') ? card.querySelector('.card-title').textContent.trim() : '';
   var varianten = card.dataset.varianten || null;
