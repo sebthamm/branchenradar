@@ -1015,6 +1015,7 @@ function openTodoFromCard(itemBtn) {
   var sigId = card.dataset.sigId;
   var title = card.querySelector('.card-title') ? card.querySelector('.card-title').textContent.trim() : '';
   var varianten = card.dataset.varianten || null;
+  _closeAllCardMenus();
   openTodoModal(sigId, title, window.location.href, varianten);
 }
 function loadExtended(btn) {
