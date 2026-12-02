@@ -300,6 +300,19 @@ def _signal_is_dental_by_title(sig):
     title = sig.get("title") or ""
     return any(kw in title for kw in _DENTAL_TITLE_KEYWORDS)
 
+def _signal_within_age_limit(sig, months=12):
+    if sig.get("dauerhaft"):
+        return True
+    ts = sig.get("ida_reviewed_at") or sig.get("created_at")
+    if not ts:
+        return True
+    try:
+        d = datetime.strptime(ts[:10], "%Y-%m-%d")
+        cutoff = datetime.now() - timedelta(days=30 * months)
+        return d >= cutoff
+    except Exception:
+        return True
+
 def _signal_relevant_fachrichtung(sig, fach):
     rf = (sig.get("relevant_for") or {}).get("fachrichtung")
     if rf:
@@ -1402,6 +1415,17 @@ def dashboard():
                 else:
                     signals = [s for s in signals
                                if _signal_relevant_fachrichtung(s, fach)]
+
+    # Altersfilter: Signale älter als 12 Monate ausblenden (außer dauerhaft=true)
+    if role != "superadmin":
+        if _show_all:
+            for i, s in enumerate(signals):
+                if not _signal_within_age_limit(s):
+                    sc = _copy_pre.copy(s)
+                    sc["_gefiltert_grund"] = sc.get("_gefiltert_grund", []) + ["Alter"]
+                    signals[i] = sc
+        else:
+            signals = [s for s in signals if _signal_within_age_limit(s)]
 
     # Bundesland-Filter: Signale mit bundeslaender=[] sind bundesweit (immer sichtbar).
     # Signale mit Codes sind nur sichtbar, wenn die Entity im gleichen Bundesland ist.
@@ -4856,8 +4880,12 @@ def ida_run():
                     "  \"status\": \"NEU|UPDATE|\",\n"
                     "  \"date\": \"YYYY-MM-DD\",\n"
                     "  \"development_stage\": \"Beobachtung|Veröffentlicht|Beschlossen|In Kraft\",\n"
-                    "  \"sources\": [{\"name\": \"<Name>\", \"url\": \"<URL>\"}]\n"
-                    "}"
+                    "  \"sources\": [{\"name\": \"<Name>\", \"url\": \"<URL>\"}],\n"
+                    "  \"dauerhaft\": true|false\n"
+                    "}\n\n"
+                    "dauerhaft=true: wiederkehrende Dauerpflicht (Fristen, Quartalsmeldungen, laufende Gesetze) — "
+                    "wird nicht durch den 12-Monats-Altersfilter ausgeblendet.\n"
+                    "dauerhaft=false: einmaliges Ereignis (neue Regelung, Frist abgelaufen, Studienergebnis)."
                 )
                 prompt = (
                     f'{ida_cfg.get("persona","")}\n\n'
@@ -4902,6 +4930,7 @@ def ida_run():
                         if "priority" in merged:
                             merged["priority"] = merged["priority"].lower()
                         merged.setdefault("created_at", _dt.now().strftime("%Y-%m-%d"))
+                        merged["ida_reviewed_at"] = _dt.now().strftime("%Y-%m-%d")
                         final_signals.append(merged)
                     except Exception:
                         pass
