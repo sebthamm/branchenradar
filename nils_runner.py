@@ -43,6 +43,9 @@ log = logging.getLogger("nils_runner")
 
 # ── Hilfsfunktionen ────────────────────────────────────────────────────────────
 
+def _notify_limit(msg: str, limit_usd: float, limit_type: str) -> None:
+    log.warning("KOSTENLIMIT (%s, %.4f USD): %s", limit_type, limit_usd, msg)
+
 def _load_json(path, default):
     try:
         with open(path, encoding="utf-8") as f:
