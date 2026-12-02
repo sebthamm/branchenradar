@@ -913,40 +913,46 @@ document.addEventListener('click', function(e) {
   }
 });
 
+function _closeAllCardMenus() {
+  var open = document.querySelectorAll('.card-actions-menu.open');
+  open.forEach(function(m) {
+    m.classList.remove('open');
+    // move back to original btn if it was detached to body
+    if (m._origBtn) { m._origBtn.appendChild(m); m._origBtn = null; }
+  });
+  document.querySelectorAll('.card-actions-btn.open').forEach(function(b){ b.classList.remove('open'); });
+}
 function toggleCardActions(btn) {
   var menu = btn.querySelector('.card-actions-menu');
   var isOpen = menu && menu.classList.contains('open');
-  // close all open menus
-  document.querySelectorAll('.card-actions-menu.open').forEach(function(m){ m.classList.remove('open'); });
-  document.querySelectorAll('.card-actions-btn.open').forEach(function(b){ b.classList.remove('open'); });
+  _closeAllCardMenus();
   if (!isOpen && menu) {
+    // Detach menu to body so card's CSS transform doesn't affect fixed positioning
+    menu._origBtn = btn;
+    document.body.appendChild(menu);
     var r = btn.getBoundingClientRect();
-    var menuW = 170; // min-width estimate
-    // Try right-aligned first; if it would go off-screen left, left-align instead
+    var menuW = 170;
     var rightEdge = window.innerWidth - r.right;
     var leftPos   = r.right - menuW;
-    menu.style.top  = (r.bottom + 4) + 'px';
+    menu.style.top  = (r.bottom + window.scrollY + 4) + 'px';
     if (leftPos >= 8) {
       menu.style.left  = 'auto';
       menu.style.right = Math.max(0, rightEdge) + 'px';
     } else {
-      // not enough room on left — align to left edge of button, clamp to screen
       menu.style.right = 'auto';
       menu.style.left  = Math.max(8, r.left) + 'px';
     }
-    // Keep inside vertical viewport too
     var viewH = window.innerHeight;
     if (r.bottom + 4 + 80 > viewH) {
-      menu.style.top = Math.max(8, r.top - 80 - 4) + 'px';
+      menu.style.top = Math.max(8, r.top + window.scrollY - 80 - 4) + 'px';
     }
     menu.classList.add('open');
     btn.classList.add('open');
   }
 }
 document.addEventListener('click', function(e) {
-  if (!e.target.closest('.card-actions-btn')) {
-    document.querySelectorAll('.card-actions-menu.open').forEach(function(m){ m.classList.remove('open'); });
-    document.querySelectorAll('.card-actions-btn.open').forEach(function(b){ b.classList.remove('open'); });
+  if (!e.target.closest('.card-actions-btn') && !e.target.closest('.card-actions-menu')) {
+    _closeAllCardMenus();
   }
 });
 
