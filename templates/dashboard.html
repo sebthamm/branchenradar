@@ -328,7 +328,7 @@
   .prio-drop-arrow { font-size: 7px; opacity: .75; flex-shrink: 0; }
   .prio-badge-wrap { position: relative; display: inline-flex; }
   .prio-dropdown { display: none; position: absolute; top: calc(100% + 4px); right: 0; z-index: 200; background: var(--surface); border: 1px solid var(--border); border-radius: 6px; box-shadow: 0 4px 16px rgba(0,0,0,.12); min-width: 110px; overflow: hidden; }
-  .prio-badge-wrap.open .prio-dropdown { display: block; }
+  .prio-badge-wrap.open .prio-dropdown, .prio-dropdown.open { display: block; }
   .prio-dropdown form { display: flex; flex-direction: column; }
   .prio-dropdown button { background: none; border: none; padding: 7px 13px; font-size: 11px; font-weight: 600; text-align: left; cursor: pointer; color: var(--text); white-space: nowrap; font-family: inherit; width: 100%; }
   .prio-dropdown button:hover { background: var(--surface2); }
@@ -488,7 +488,7 @@
   .history-row { display:flex; gap:10px; align-items:baseline; }
   .history-label { font-size:10px; font-weight:700; text-transform:uppercase; letter-spacing:.06em; color:var(--muted); white-space:nowrap; min-width:72px; }
   .history-val { font-size:11px; color:var(--text); }
-  .history-btn.open + .history-popover { display:block; }
+  .history-btn.open + .history-popover, .history-popover.open { display:block; }
 </style>
 
 <!-- Tutorial Overlay -->
@@ -890,26 +890,78 @@ let _activePrio      = new Set(); // empty = alle
 let _filterHasTodo   = false;
 let _filterShowHidden = false;
 
-function toggleHistoryPopover(btn) {
-  var isOpen = btn.classList.contains('open');
+function _closeHistoryPopovers() {
+  document.querySelectorAll('.history-popover.open').forEach(function(p) {
+    p.classList.remove('open');
+    if (p._origBtn) { p._origBtn.after(p); p._origBtn = null; }
+  });
   document.querySelectorAll('.history-btn.open').forEach(function(b){ b.classList.remove('open'); });
-  if (!isOpen) btn.classList.add('open');
+}
+function toggleHistoryPopover(btn) {
+  var pop = btn.nextElementSibling;
+  var isOpen = pop && pop.classList.contains('open');
+  _closeHistoryPopovers();
+  if (!isOpen && pop) {
+    pop._origBtn = btn;
+    document.body.appendChild(pop);
+    var r = btn.getBoundingClientRect();
+    pop.style.position = 'fixed';
+    pop.style.zIndex = '2000';
+    pop.style.right = (window.innerWidth - r.right) + 'px';
+    pop.style.left = 'auto';
+    var popH = 90; // estimate
+    if (r.top - popH - 6 >= 8) {
+      pop.style.bottom = (window.innerHeight - r.top + 6) + 'px';
+      pop.style.top = 'auto';
+    } else {
+      pop.style.top = (r.bottom + 6) + 'px';
+      pop.style.bottom = 'auto';
+    }
+    pop.classList.add('open');
+    btn.classList.add('open');
+  }
 }
 document.addEventListener('click', function(e) {
   if (!e.target.closest('.history-btn') && !e.target.closest('.history-popover')) {
-    document.querySelectorAll('.history-btn.open').forEach(function(b){ b.classList.remove('open'); });
+    _closeHistoryPopovers();
   }
 });
 
+function _closePrioDropdowns() {
+  document.querySelectorAll('.prio-dropdown.open').forEach(function(d) {
+    d.classList.remove('open');
+    d.style.position = '';
+    d.style.top = '';
+    d.style.right = '';
+    d.style.left = '';
+    d.style.bottom = '';
+    d.style.zIndex = '';
+    if (d._origWrap) { d._origWrap.appendChild(d); d._origWrap = null; }
+  });
+  document.querySelectorAll('.prio-badge-wrap.open').forEach(function(w){ w.classList.remove('open'); });
+}
 function togglePrioDropdown(btn) {
   var wrap = btn.closest('.prio-badge-wrap');
-  var isOpen = wrap.classList.contains('open');
-  document.querySelectorAll('.prio-badge-wrap.open').forEach(function(w){ w.classList.remove('open'); });
-  if (!isOpen) wrap.classList.add('open');
+  var drop = wrap && wrap.querySelector('.prio-dropdown');
+  var isOpen = drop && drop.classList.contains('open');
+  _closePrioDropdowns();
+  if (!isOpen && drop) {
+    drop._origWrap = wrap;
+    document.body.appendChild(drop);
+    var r = btn.getBoundingClientRect();
+    drop.style.position = 'fixed';
+    drop.style.zIndex = '2000';
+    drop.style.top = (r.bottom + 4) + 'px';
+    drop.style.bottom = 'auto';
+    drop.style.right = (window.innerWidth - r.right) + 'px';
+    drop.style.left = 'auto';
+    drop.classList.add('open');
+    wrap.classList.add('open');
+  }
 }
 document.addEventListener('click', function(e) {
-  if (!e.target.closest('.prio-badge-wrap')) {
-    document.querySelectorAll('.prio-badge-wrap.open').forEach(function(w){ w.classList.remove('open'); });
+  if (!e.target.closest('.prio-badge-wrap') && !e.target.closest('.prio-dropdown')) {
+    _closePrioDropdowns();
   }
 });
 
@@ -929,6 +981,7 @@ function toggleCardActions(btn) {
   if (!isOpen && menu) {
     // Detach menu to body so card's CSS transform doesn't affect fixed positioning
     menu._origBtn = btn;
+    menu._card = btn.closest('.card');
     document.body.appendChild(menu);
     var r = btn.getBoundingClientRect();
     var menuW = 170;
@@ -957,7 +1010,8 @@ document.addEventListener('click', function(e) {
 });
 
 function openTodoFromCard(btn) {
-  var card = btn.closest('.card');
+  var menu = btn.closest('.card-actions-menu');
+  var card = (menu && menu._card) || btn.closest('.card');
   var sigId = card.dataset.sigId;
   var title = card.querySelector('.card-title') ? card.querySelector('.card-title').textContent.trim() : '';
   var varianten = card.dataset.varianten || null;
