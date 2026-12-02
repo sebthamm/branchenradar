@@ -198,7 +198,50 @@ _QUELLEN_FILTER = {
     "mvz":       {"KBV", "GKV-SV", "KZBV", "BMG", "GBA"},
 }
 
+# Quellen, die ausschließlich für Zahnarztpraxen relevant sind
+_DENTAL_ONLY_SOURCES = {
+    "KZBV", "BZÄK", "DAHZ", "COED", "FWDF", "FVDZ", "IDZ", "P2",
+    # KZV regional
+    "KBW", "KB", "KB2", "KB3", "KH", "KH2", "KLB", "KMV",
+    "KN", "KN2", "KRP", "KS", "KS2", "KSA", "KSH", "KT", "KWL",
+    # Zahnärztekammern
+    "ZB", "ZB2", "ZH", "ZMV", "ZN", "ZN2", "ZSA", "ZSH", "ZWL",
+    "BL2", "LBW2", "LB2", "LH2", "LRP2", "LS", "LT2", "ASAZ",
+    # Dental-Fachgesellschaften und -Medien
+    "BE", "BDK", "CD", "COH", "D2", "D5", "D6", "D7", "D8", "D9",
+    "D10", "D11", "D12", "D13", "D14", "D15", "D16", "D17", "D18",
+    "D19", "D20", "D21", "DM", "DTD", "DW", "I3", "I4", "MD",
+    "QP", "V2", "V3", "ZA", "ZO", "ZO2",
+}
 
+# Bundesland-Code je regionaler Quelle (Fallback wenn Signal kein bundeslaender hat)
+_QUELLEN_BUNDESLAND = {
+    # Kassenärztliche Vereinigungen
+    "KVBW": "BW", "KVB": "BY", "KVB2": "BE", "KVB3": "BB", "KVB4": "HB",
+    "KVH": "HH", "KVH2": "HE", "KVMV": "MV", "KVN": "NI", "KVN2": "NW",
+    "KVRP": "RP", "KVS": "SL", "KVS2": "SN", "KVSA": "ST", "KVSH": "SH",
+    "KVT": "TH", "KVWL": "NW",
+    # Kassenzahnärztliche Vereinigungen
+    "KBW": "BW", "KB": "BY", "KB2": "BE", "KB3": "HB", "KH": "HH",
+    "KH2": "HE", "KLB": "BB", "KMV": "MV", "KN": "NI", "KN2": "NW",
+    "KRP": "RP", "KS": "SL", "KS2": "SN", "KSA": "ST", "KSH": "SH",
+    "KT": "TH", "KWL": "NW",
+    # Ärztekammern
+    "AB": "BE", "AB2": "HB", "AS": "SL", "AH": "HH", "AMV": "MV",
+    "AN": "NI", "AN2": "NW", "ASA": "ST", "ASH": "SH", "AWL": "NW",
+    "BL": "BY", "LBW": "BW", "LB": "BB", "LH": "HE", "LRP": "RP",
+    "LT": "TH", "SL": "SN",
+    # Zahnärztekammern
+    "BL2": "BY", "LBW2": "BW", "LB2": "BB", "LH2": "HE", "LRP2": "RP",
+    "LS": "SN", "LT2": "TH", "ZB": "BE", "ZB2": "HB", "ZH": "HH",
+    "ZMV": "MV", "ZN": "NI", "ZN2": "NW", "ZSA": "ST", "ZSH": "SH",
+    "ZWL": "NW",
+    # Landesministerien
+    "BSGPP": "BY", "HMFSSG": "HE", "MAGSNW": "NW", "MASFGS": "SL",
+    "MASGGS": "ST", "MGSB": "BB", "MJGSH": "SH", "MSGIBW": "BW",
+    "MSGSMV": "MV", "MWGRP": "RP", "NMSAGG": "NI", "SSSGGZ": "SN",
+    "SGPGB": "BE", "SHG": "HH", "TMSGAF": "TH", "SGFVB": "HB",
+}
 
 _DOMAIN_KUERZEL = {
     "bundesgesundheitsministerium.de": "BMG",
@@ -209,7 +252,7 @@ _DOMAIN_KUERZEL = {
 }
 
 def _signal_kuerzel(sig):
-    k = sig.get("kuerzel")
+    k = sig.get("kuerzel") or sig.get("source")
     if k: return k.upper()
     for src2 in sig.get("sources") or []:
         url = src2.get("url", "")
@@ -225,8 +268,13 @@ def _signal_relevant_fachrichtung(sig, fach):
         return fach in rf
     kuerzel = _signal_kuerzel(sig)
     if not kuerzel: return True
+    # Zahnarzt-spezifische Quellen für Nicht-Zahnarzt-Praxen ausblenden
+    if kuerzel in _DENTAL_ONLY_SOURCES and fach != "zahnarzt":
+        return False
     allowed = _QUELLEN_FILTER.get(fach, set())
-    return kuerzel in allowed
+    if kuerzel in allowed: return True
+    # Unbekannte Quelle außerhalb der Blocklist → durchlassen
+    return True
 
 # ── Data helpers ──────────────────────────────────────────────────────────────
 
@@ -1128,7 +1176,17 @@ def signal_extended(sig_id):
             if src.get("url"): sources_text += f" ({src['url']})"
             sources_text += "\n"
 
-    prompt = f"""Du bist Assistent für inhabergeführte Zahnarztpraxen in Deutschland. Eine Praxisinhaberin mit 6–10 Mitarbeitern hat keine Zeit, Originaldokumente zu lesen. Erkläre ihr das folgende Signal in einer erweiterten, praxisnahen Zusammenfassung.
+    _ext_entity_id = session.get("view_as_entity_id") or session.get("entity_id")
+    _ext_entity = get_entity(_ext_entity_id) if _ext_entity_id else None
+    _ext_fach = ((_ext_entity or {}).get("praxis_profil") or {}).get("fachrichtung", "allgemein")
+    _FACH_LABEL = {
+        "zahnarzt":  "Zahnarztpraxis",
+        "allgemein": "allgemeinmedizinische Praxis",
+        "facharzt":  "Facharztpraxis",
+        "mvz":       "MVZ",
+    }
+    _praxis_typ = _FACH_LABEL.get(_ext_fach, "Arztpraxis")
+    prompt = f"""Du bist Assistent für inhabergeführte {_praxis_typ}en in Deutschland. Eine Praxisinhaberin mit 6–10 Mitarbeitern hat keine Zeit, Originaldokumente zu lesen. Erkläre ihr das folgende Signal in einer erweiterten, praxisnahen Zusammenfassung.
 
 SIGNAL:
 Titel: {sig.get('title', '')}
@@ -1306,17 +1364,26 @@ def dashboard():
             _entity_bl_name = _bl_profil.get("bundesland")  # Langname wie "Nordrhein-Westfalen"
             _entity_bl_code = _BL_NAME_TO_CODE.get(_entity_bl_name) if _entity_bl_name else None
             if _entity_bl_code:
+                def _sig_bl_codes(s):
+                    """Bundesland-Codes eines Signals: explizit gesetzt oder aus Quell-Mapping."""
+                    bl = s.get("bundeslaender")
+                    if bl:
+                        return bl
+                    src_bl = _QUELLEN_BUNDESLAND.get(_signal_kuerzel(s) or "")
+                    return [src_bl] if src_bl else []
+
                 if _show_all:
                     for i, s in enumerate(signals):
-                        if s.get("bundeslaender") and _entity_bl_code not in s["bundeslaender"]:
+                        bl_codes = _sig_bl_codes(s)
+                        if bl_codes and _entity_bl_code not in bl_codes:
                             s = _copy_pre.copy(s)
-                            bl_names = "/".join(s["bundeslaender"])
+                            bl_names = "/".join(bl_codes)
                             s["_gefiltert_grund"] = s.get("_gefiltert_grund", []) + ["Region: " + bl_names]
                             signals[i] = s
                 else:
                     signals = [s for s in signals
-                               if not s.get("bundeslaender")
-                               or _entity_bl_code in s.get("bundeslaender", [])]
+                               if not _sig_bl_codes(s)
+                               or _entity_bl_code in _sig_bl_codes(s)]
 
     # For "user" role: additionally filter by team categories
     if role == "user" and entity_id:
@@ -4823,8 +4890,12 @@ def ida_run():
                     f"- {_src.get('name','')}" + (f" ({_src['url']})" if _src.get('url') else "") + "\n"
                     for _src in _fs.get("sources", []) if _src.get("name")
                 ) or "(keine angegeben)"
+                _fs_kuerzel = _signal_kuerzel(_fs) or ""
+                _fs_fach = "zahnarzt" if _fs_kuerzel in _DENTAL_ONLY_SOURCES else "allgemein"
+                _IDA_FACH_LABEL = {"zahnarzt": "Zahnarztpraxis", "allgemein": "allgemeinmedizinische Praxis"}
+                _fs_praxis_typ = _IDA_FACH_LABEL.get(_fs_fach, "Arztpraxis")
                 _ext_prompt = (
-                    "Du bist Assistent für inhabergeführte Zahnarztpraxen in Deutschland. "
+                    f"Du bist Assistent für inhabergeführte {_fs_praxis_typ}en in Deutschland. "
                     "Eine Praxisinhaberin mit 6–10 Mitarbeitern hat keine Zeit, Originaldokumente zu lesen. "
                     "Erkläre ihr das folgende Signal in einer erweiterten, praxisnahen Zusammenfassung.\n\n"
                     f"SIGNAL:\nTitel: {_fs.get('title','')}\n"
