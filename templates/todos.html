@@ -6,24 +6,28 @@
   .page-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 20px; gap: 12px; flex-wrap: wrap; }
   .page-title { font-family: Georgia, serif; font-size: 22px; font-weight: normal; }
 
-  .filter-bar { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 20px; align-items: center; }
-  .pill { border: 1px solid var(--border); background: var(--surface); color: var(--muted); border-radius: 99px; padding: 5px 14px; font-size: 12px; cursor: pointer; display: inline-flex; align-items: center; gap: 5px; transition: all .15s; }
-  .pill:hover { border-color: var(--navy); color: var(--text); }
-  .pill.active { background: var(--navy); border-color: var(--navy); color: #fff; }
-  .pill-count { background: var(--surface2); color: var(--muted); border-radius: 99px; padding: 1px 6px; font-size: 10px; }
-  .pill.active .pill-count { background: rgba(255,255,255,.2); color: #fff; }
-
-  /* Filter sections */
-  .filter-section { margin-bottom: 8px; }
-  .filter-section-lbl { font-size: 10px; text-transform: uppercase; letter-spacing: .08em; color: var(--faint); margin-bottom: 5px; font-weight: 600; }
+  /* Filter bar */
+  .filter-row { display: flex; gap: 8px; align-items: center; margin-bottom: 20px; flex-wrap: wrap; }
+  .filter-dropdown { position: relative; display: inline-block; }
+  .filter-btn { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; font-family: inherit; padding: 7px 13px; border: 1px solid var(--border); border-radius: 8px; background: var(--surface); color: var(--text); cursor: pointer; transition: border-color .15s; white-space: nowrap; }
+  .filter-btn:hover { border-color: var(--navy); }
+  .filter-btn.has-active { border-color: var(--navy); background: color-mix(in srgb, var(--navy) 8%, var(--surface)); font-weight: 600; }
+  .filter-btn .caret { font-size: 9px; color: var(--muted); margin-left: 2px; }
+  .filter-btn .badge { font-size: 10px; font-weight: 700; background: var(--navy); color: #fff; border-radius: 99px; padding: 1px 6px; margin-left: 2px; }
+  .filter-menu { display: none; position: absolute; top: calc(100% + 4px); left: 0; z-index: 200; background: var(--surface); border: 1px solid var(--border); border-radius: 8px; box-shadow: 0 4px 20px rgba(0,0,0,.12); min-width: 200px; padding: 6px; }
+  .filter-menu.open { display: block; }
+  .filter-opt { display: flex; align-items: center; gap: 8px; padding: 7px 10px; border-radius: 5px; cursor: pointer; font-size: 13px; color: var(--text); transition: background .1s; user-select: none; }
+  .filter-opt:hover { background: var(--surface2); }
+  .filter-opt input[type=checkbox] { accent-color: var(--navy); flex-shrink: 0; }
+  .filter-sep { height: 1px; background: var(--border); margin: 4px 0; }
+  .filter-clear { font-size: 11px; color: var(--muted); padding: 4px 10px; cursor: pointer; display: block; }
+  .filter-clear:hover { color: var(--s-action); }
   .view-bar { display: flex; align-items: center; gap: 8px; margin-bottom: 20px; flex-wrap: wrap; }
-  .view-bar select { font-size: 12px; padding: 5px 10px; border-radius: 99px; border: 1px solid var(--border); background: var(--surface); color: var(--muted); outline: none; cursor: pointer; }
+  .view-bar select { font-size: 12px; padding: 5px 10px; border-radius: 8px; border: 1px solid var(--border); background: var(--surface); color: var(--muted); outline: none; cursor: pointer; }
   .view-bar select:focus { border-color: var(--navy); color: var(--text); }
   @media (max-width: 700px) {
-    .filter-section { margin-bottom: 6px; }
-    .view-bar { margin-bottom: 16px; }
-    .filter-bar { gap: 5px; }
-    .pill { padding: 5px 10px; font-size: 11px; }
+    .filter-row { gap: 6px; margin-bottom: 16px; }
+    .filter-btn { font-size: 12px; padding: 6px 10px; }
     .page-head { margin-bottom: 14px; }
   }
 
@@ -232,10 +236,7 @@
 {% block content %}
 <div class="main">
   <div class="page-head">
-    <div style="display:flex;align-items:center;gap:10px">
-      <a href="{{ url_for('dashboard') }}" class="back-btn" title="Zurück zum Dashboard" style="display:inline-flex;align-items:center;gap:4px;font-size:12px;color:var(--muted);text-decoration:none;border:1px solid var(--border);border-radius:99px;padding:4px 10px;background:var(--surface);transition:color .15s,border-color .15s">← Dashboard</a>
-      <div class="page-title">ToDos</div>
-    </div>
+    <div class="page-title">ToDos</div>
     {% if role in ('admin', 'superadmin') %}
     <button onclick="openFreeTodoModal()" class="btn btn-primary btn-sm">+ Neues ToDo</button>
     {% endif %}
@@ -248,36 +249,49 @@
   {% set done_todos = todos | selectattr('done') | list %}
   {% set notif_todos = done_todos | selectattr('assigned_by', 'equalto', uid) | list if role in ('admin','superadmin') else [] %}
 
-  {# ── Filter: Status & Fälligkeit ── #}
-  <div class="filter-section">
-    <div class="filter-bar" id="filter-status">
-      <button class="pill active" data-filter="all"  onclick="filterTodos(this)">Alle Aufgaben <span class="pill-count">{{ todos | length }}</span></button>
-      <button class="pill" data-filter="open" onclick="filterTodos(this)">Offen <span class="pill-count">{{ open_todos | length }}</span></button>
-      <button class="pill" data-filter="done" onclick="filterTodos(this)">Erledigt <span class="pill-count">{{ done_todos | length }}</span></button>
-      <button class="pill" data-filter="overdue" onclick="filterTodos(this)">⚠ Überfällig</button>
-      <button class="pill" data-filter="today"   onclick="filterTodos(this)">Heute fällig</button>
-      <button class="pill" data-filter="week"    onclick="filterTodos(this)">Diese Woche</button>
-    </div>
-  </div>
+  {# ── Filter-Leiste ── #}
+  <div class="filter-row">
 
-  {# ── Filter: Kategorie ── #}
-  {% if categories %}
-  <div class="filter-section">
-    <div class="filter-bar" id="filter-cat">
-      {% for cat in categories %}
-      <button class="pill" data-cat="{{ cat }}" onclick="filterCat(this)">{{ cat }}</button>
-      {% endfor %}
+    {# Status-Dropdown #}
+    <div class="filter-dropdown" id="dd-status">
+      <button class="filter-btn" id="dd-status-btn" onclick="toggleDropdown('dd-status')">
+        Status <span class="caret">▾</span>
+      </button>
+      <div class="filter-menu" id="dd-status-menu">
+        <label class="filter-opt"><input type="checkbox" data-filter="open" onchange="applyDropdownFilter()"> Offen <span style="font-size:11px;color:var(--faint);margin-left:auto">{{ open_todos | length }}</span></label>
+        <label class="filter-opt"><input type="checkbox" data-filter="done" onchange="applyDropdownFilter()"> Erledigt <span style="font-size:11px;color:var(--faint);margin-left:auto">{{ done_todos | length }}</span></label>
+        <div class="filter-sep"></div>
+        <label class="filter-opt"><input type="checkbox" data-filter="overdue" onchange="applyDropdownFilter()"> Überfällig</label>
+        <label class="filter-opt"><input type="checkbox" data-filter="today" onchange="applyDropdownFilter()"> Heute fällig</label>
+        <label class="filter-opt"><input type="checkbox" data-filter="week" onchange="applyDropdownFilter()"> Diese Woche</label>
+        <div class="filter-sep"></div>
+        <span class="filter-clear" onclick="clearStatusFilter()">Filter zurücksetzen</span>
+      </div>
     </div>
-  </div>
-  {% endif %}
 
-  {# ── Ansicht ── #}
-  <div class="view-bar">
-    <select id="group-select" onchange="applyFilter()">
+    {# Kategorie-Dropdown #}
+    {% if categories %}
+    <div class="filter-dropdown" id="dd-cat">
+      <button class="filter-btn" id="dd-cat-btn" onclick="toggleDropdown('dd-cat')">
+        Kategorie <span class="caret">▾</span>
+      </button>
+      <div class="filter-menu" id="dd-cat-menu">
+        {% for cat in categories %}
+        <label class="filter-opt"><input type="checkbox" data-cat="{{ cat }}" onchange="applyDropdownFilter()"> {{ cat }}</label>
+        {% endfor %}
+        <div class="filter-sep"></div>
+        <span class="filter-clear" onclick="clearCatFilter()">Filter zurücksetzen</span>
+      </div>
+    </div>
+    {% endif %}
+
+    {# Gruppierung #}
+    <select id="group-select" onchange="applyDropdownFilter()" style="font-size:13px;padding:7px 13px;border-radius:8px;border:1px solid var(--border);background:var(--surface);color:var(--muted);outline:none;cursor:pointer;font-family:inherit">
       <option value="">Keine Gruppierung</option>
       <option value="cat">Nach Kategorie</option>
       <option value="deadline">Nach Fälligkeit</option>
     </select>
+
   </div>
 
   {% if todos %}
@@ -550,40 +564,87 @@
 </div>
 
 <script>
-let _activeFilter = 'all', _activeCat = null;
 const _today = new Date(); _today.setHours(0,0,0,0);
 const _weekEnd = new Date(_today); _weekEnd.setDate(_weekEnd.getDate() + 7);
 
-function filterTodos(btn) {
-  document.querySelectorAll('[data-filter]').forEach(b => b.classList.remove('active'));
-  btn.classList.add('active');
-  _activeFilter = btn.dataset.filter;
-  _activeCat = null;
-  document.querySelectorAll('[data-cat].pill').forEach(b => b.classList.remove('active'));
-  applyFilter();
-}
-function filterCat(btn) {
-  const same = btn.classList.contains('active');
-  document.querySelectorAll('[data-cat].pill').forEach(b => b.classList.remove('active'));
-  if (!same) { btn.classList.add('active'); _activeCat = btn.dataset.cat; }
-  else _activeCat = null;
-  applyFilter();
-}
-function applyFilter() {
-  document.querySelectorAll('.todo-card').forEach(card => {
-    const isDone    = card.dataset.done === '1';
-    const deadline  = card.dataset.deadline ? new Date(card.dataset.deadline) : null;
-    let filterOk = true;
-    switch (_activeFilter) {
-      case 'open':    filterOk = !isDone; break;
-      case 'done':    filterOk = isDone;  break;
-      case 'overdue': filterOk = !isDone && deadline && deadline < _today; break;
-      case 'today':   filterOk = !isDone && deadline && deadline.toDateString() === _today.toDateString(); break;
-      case 'week':    filterOk = !isDone && deadline && deadline >= _today && deadline <= _weekEnd; break;
-    }
-    const catOk = !_activeCat || card.dataset.cat === _activeCat;
-    card.style.display = (filterOk && catOk) ? '' : 'none';
+// Dropdown open/close
+function toggleDropdown(id) {
+  const menu = document.getElementById(id + '-menu');
+  const isOpen = menu.classList.contains('open');
+  document.querySelectorAll('.filter-menu.open').forEach(m => m.classList.remove('open'));
+  document.querySelectorAll('.filter-btn.has-active').forEach(b => {
+    if (!b.closest('.filter-dropdown').querySelector('input:checked')) b.classList.remove('open-state');
   });
+  if (!isOpen) menu.classList.add('open');
+}
+document.addEventListener('click', e => {
+  if (!e.target.closest('.filter-dropdown')) {
+    document.querySelectorAll('.filter-menu.open').forEach(m => m.classList.remove('open'));
+  }
+});
+
+function _activeStatusFilters() {
+  return Array.from(document.querySelectorAll('#dd-status-menu input:checked')).map(i => i.dataset.filter);
+}
+function _activeCatFilters() {
+  return Array.from(document.querySelectorAll('#dd-cat-menu input:checked')).map(i => i.dataset.cat);
+}
+
+function clearStatusFilter() {
+  document.querySelectorAll('#dd-status-menu input').forEach(i => i.checked = false);
+  applyDropdownFilter();
+}
+function clearCatFilter() {
+  document.querySelectorAll('#dd-cat-menu input').forEach(i => i.checked = false);
+  applyDropdownFilter();
+}
+
+function applyDropdownFilter() {
+  const statusFilters = _activeStatusFilters();
+  const catFilters    = _activeCatFilters();
+
+  // Update button labels
+  const statusBtn = document.getElementById('dd-status-btn');
+  if (statusBtn) {
+    if (statusFilters.length) {
+      statusBtn.classList.add('has-active');
+      statusBtn.innerHTML = 'Status <span class="badge">' + statusFilters.length + '</span> <span class="caret">▾</span>';
+    } else {
+      statusBtn.classList.remove('has-active');
+      statusBtn.innerHTML = 'Status <span class="caret">▾</span>';
+    }
+  }
+  const catBtn = document.getElementById('dd-cat-btn');
+  if (catBtn) {
+    if (catFilters.length) {
+      catBtn.classList.add('has-active');
+      catBtn.innerHTML = 'Kategorie <span class="badge">' + catFilters.length + '</span> <span class="caret">▾</span>';
+    } else {
+      catBtn.classList.remove('has-active');
+      catBtn.innerHTML = 'Kategorie <span class="caret">▾</span>';
+    }
+  }
+
+  document.querySelectorAll('.todo-card').forEach(card => {
+    const isDone   = card.dataset.done === '1';
+    const deadline = card.dataset.deadline ? new Date(card.dataset.deadline) : null;
+    const cat      = card.dataset.cat || '';
+
+    let statusOk = true;
+    if (statusFilters.length) {
+      statusOk = statusFilters.some(f => {
+        if (f === 'open')    return !isDone;
+        if (f === 'done')    return isDone;
+        if (f === 'overdue') return !isDone && deadline && deadline < _today;
+        if (f === 'today')   return !isDone && deadline && deadline.toDateString() === _today.toDateString();
+        if (f === 'week')    return !isDone && deadline && deadline >= _today && deadline <= _weekEnd;
+        return false;
+      });
+    }
+    const catOk = catFilters.length === 0 || catFilters.includes(cat);
+    card.style.display = (statusOk && catOk) ? '' : 'none';
+  });
+
   document.querySelectorAll('.section-lbl').forEach(lbl => {
     let sib = lbl.nextElementSibling;
     let anyVisible = false;
