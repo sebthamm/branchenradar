@@ -927,6 +927,13 @@ _CSRF_EXEMPT_PREFIXES = ("/admin/maja/", "/admin/selector/run", "/agents/save",
                          "/admin/fetcher/", "/login")
 
 @app.before_request
+def clear_view_as_on_superadmin_pages():
+    # Superadmin-only-Bereiche setzen view_as automatisch zurück,
+    # damit ein versehentlich offener User-Tab keine Session-Konfusion hinterlässt.
+    if request.path.startswith("/superadmin") and session.get("view_as_entity_id"):
+        session.pop("view_as_entity_id", None)
+
+@app.before_request
 def csrf_protect():
     if request.method not in ("POST", "PUT", "DELETE", "PATCH"):
         return
