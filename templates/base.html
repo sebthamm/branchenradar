@@ -486,7 +486,7 @@ function syncMobIframe(f) {
     <div class="header-right">
       {% if session.get('user_id') %}
         <a href="{{ url_for('dashboard') }}" class="header-link header-link-primary">Dashboard</a>
-        {% if _eff_role == 'admin' %}
+        {% if _eff_role in ('admin', 'user') %}
           <a href="{{ url_for('todos') }}" class="header-link header-link-primary" style="position:relative">
             ToDos{% if pending_todos %}<span style="position:absolute;top:-5px;right:-8px;background:#B03060;color:#fff;font-size:9px;font-weight:700;border-radius:99px;padding:1px 4px;min-width:14px;text-align:center">{{ pending_todos }}</span>{% endif %}
           </a>
@@ -540,7 +540,7 @@ function syncMobIframe(f) {
     </div>
     <div class="nav-drawer-links">
       <a href="{{ url_for('dashboard') }}" onclick="closeDrawer()" style="color:#fff;font-weight:500">Dashboard</a>
-      {% if _eff_role == 'admin' %}
+      {% if _eff_role in ('admin', 'user') %}
         <a href="{{ url_for('todos') }}" onclick="closeDrawer()" style="color:#fff;font-weight:500">
           ToDos{% if pending_todos %}<span class="nav-badge">{{ pending_todos }}</span>{% endif %}
         </a>
