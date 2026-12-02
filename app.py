@@ -2064,7 +2064,7 @@ def _diff_snapshot(snapshot, sig_obj):
 @role_required("admin", "superadmin", "user")
 def todo_new():
     uid = session.get("user_id")
-    eid = session.get("entity_id")
+    eid = session.get("view_as_entity_id") or session.get("entity_id")
     assigned_to = request.form.get("assigned_to", "").strip() or None
     # Titel für freie Todos (kein Signal)
     free_title = request.form.get("title", "").strip()
