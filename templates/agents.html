@@ -1504,6 +1504,27 @@
             </div>
           </div>
         </div>
+        <div class="nils-props-toggle" onclick="toggleFinnLimits()" style="border-top:1px solid var(--border)">
+          <span>Finns Grenzen</span>
+          <span id="finn-limits-summary" style="flex:1;display:flex;justify-content:flex-end;margin:0 8px"></span>
+          <span class="nils-props-arrow" id="finn-limits-arrow">&#9658;</span>
+        </div>
+        <div class="nils-props-panel" id="finn-limits-panel">
+          <div style="padding:20px 24px">
+            <div style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.07em;color:var(--muted);margin-bottom:14px">Kostenlimits pro Lauf</div>
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px">
+              <div>
+                <label style="font-size:11px;color:var(--muted);display:block;margin-bottom:4px">Max. Kosten pro Lauf (USD, 0&#160;=&#160;kein Limit)</label>
+                <input id="finn-cost-abs" type="number" min="0" step="0.01" placeholder="z.B. 1.00"
+                  style="width:100%;padding:8px 10px;background:var(--bg);border:1px solid var(--border);border-radius:6px;font-size:13px;color:var(--text);font-family:inherit;outline:none;box-sizing:border-box">
+              </div>
+            </div>
+            <div style="margin-top:14px;display:flex;align-items:center;gap:10px">
+              <button class="btn btn-primary btn-sm" onclick="saveFinnLimits()">Limits speichern</button>
+              <span id="finn-limits-save-msg" style="font-size:12px;color:var(--muted)"></span>
+            </div>
+          </div>
+        </div>
         <div class="nils-props-toggle" onclick="toggleFinnManual()">
           <span>Manuelle Vertretung <span style="font-weight:400;color:var(--faint)">(externe KI)</span></span>
           <span class="nils-props-arrow" id="finn-manual-arrow">&#9658;</span>
@@ -1948,6 +1969,27 @@
             </div>
           </div>
       </div>
+      <div class="nils-props-toggle" onclick="toggleTheoLimits()" style="border-top:1px solid var(--border)">
+        <span>Theos Grenzen</span>
+        <span id="theo-limits-summary" style="flex:1;display:flex;justify-content:flex-end;margin:0 8px"></span>
+        <span class="nils-props-arrow" id="theo-limits-arrow">&#9658;</span>
+      </div>
+      <div class="nils-props-panel" id="theo-limits-panel">
+        <div style="padding:20px 24px">
+          <div style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.07em;color:var(--muted);margin-bottom:14px">Kostenlimits pro Lauf</div>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px">
+            <div>
+              <label style="font-size:11px;color:var(--muted);display:block;margin-bottom:4px">Max. Kosten pro Lauf (USD, 0&#160;=&#160;kein Limit)</label>
+              <input id="theo-cost-abs" type="number" min="0" step="0.01" placeholder="z.B. 1.00"
+                style="width:100%;padding:8px 10px;background:var(--bg);border:1px solid var(--border);border-radius:6px;font-size:13px;color:var(--text);font-family:inherit;outline:none;box-sizing:border-box">
+            </div>
+          </div>
+          <div style="margin-top:14px;display:flex;align-items:center;gap:10px">
+            <button class="btn btn-primary btn-sm" onclick="saveTheoLimits()">Limits speichern</button>
+            <span id="theo-limits-save-msg" style="font-size:12px;color:var(--muted)"></span>
+          </div>
+        </div>
+      </div>
       <div class="nils-props-toggle" onclick="toggleTheoManual()">
         <span>Manuelle Vertretung <span style="font-weight:400;color:var(--faint)">(externe KI)</span></span>
         <span class="nils-props-arrow" id="theo-manual-arrow">&#9658;</span>
@@ -2075,6 +2117,28 @@
               <div id="ida-next-run-info" style="font-size:12px;color:var(--muted)">&#8212;</div>
             </div>
           </div>
+      </div>
+      <div class="nils-props-toggle" onclick="toggleIdaLimits()" style="border-top:1px solid var(--border)">
+        <span>Idas Grenzen</span>
+        <span id="ida-limits-summary" style="flex:1;display:flex;justify-content:flex-end;margin:0 8px"></span>
+        <span class="nils-props-arrow" id="ida-limits-arrow">&#9658;</span>
+      </div>
+      <div class="nils-props-panel" id="ida-limits-panel">
+        <div style="padding:20px 24px">
+          <div style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.07em;color:var(--muted);margin-bottom:14px">Kostenlimits pro Lauf</div>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px">
+            <div>
+              <label style="font-size:11px;color:var(--muted);display:block;margin-bottom:4px">Max. Kosten pro Lauf (USD, 0&#160;=&#160;kein Limit)</label>
+              <input id="ida-cost-abs" type="number" min="0" step="0.01" placeholder="z.B. 1.00"
+                style="width:100%;padding:8px 10px;background:var(--bg);border:1px solid var(--border);border-radius:6px;font-size:13px;color:var(--text);font-family:inherit;outline:none;box-sizing:border-box">
+            </div>
+          </div>
+          <div style="margin-top:14px;display:flex;align-items:center;gap:10px">
+            <button class="btn btn-primary btn-sm" onclick="saveIdaLimits()">Limits speichern</button>
+            <span id="ida-limits-save-msg" style="font-size:12px;color:var(--muted)"></span>
+          </div>
+        </div>
+      </div>
     </div>
   </div>
 
@@ -3464,6 +3528,42 @@ async function saveNilsLimits() {
     _renderLimitsSummary('nils-limits-summary', cfg.cost_limit_usd, cfg.cost_limit_rel);
   }
 }
+
+function _renderSimpleLimitsSummary(elId, costUsd) {
+  const el = document.getElementById(elId);
+  if (!el) return;
+  el.innerHTML = costUsd > 0 ? _pill('Max. ' + Number(costUsd).toFixed(2).replace('.', ',') + ' $') : _pill('kein $-Limit');
+}
+
+async function _loadAgentLimit(cfgKey, inputId, summaryId) {
+  const d = await fetch('/admin/agents/config').then(r => r.json());
+  const ag = (d.agents || {})[cfgKey] || {};
+  const inp = document.getElementById(inputId);
+  if (inp) inp.value = ag.cost_limit_usd > 0 ? ag.cost_limit_usd : '';
+  _renderSimpleLimitsSummary(summaryId, ag.cost_limit_usd || 0);
+}
+async function _saveAgentLimit(cfgKey, inputId, summaryId, msgId) {
+  const full = await fetch('/admin/agents/config').then(r => r.json());
+  const ag = (full.agents || {})[cfgKey] || {};
+  ag.cost_limit_usd = parseFloat(document.getElementById(inputId)?.value) || 0;
+  if (!full.agents) full.agents = {};
+  full.agents[cfgKey] = ag;
+  const resp = await fetch('/admin/agents/config', {
+    method: 'POST', headers: {'Content-Type': 'application/json'},
+    body: JSON.stringify(full)
+  });
+  const msg = document.getElementById(msgId);
+  if (resp.ok) {
+    msg.textContent = '✓ Gespeichert'; msg.style.color = 'var(--primary)';
+    setTimeout(() => { msg.textContent = ''; }, 2500);
+    _renderSimpleLimitsSummary(summaryId, ag.cost_limit_usd);
+  }
+}
+
+async function saveFinnLimits() { await _saveAgentLimit('scrape',    'finn-cost-abs', 'finn-limits-summary', 'finn-limits-save-msg'); }
+async function saveTheoLimits() { await _saveAgentLimit('group',     'theo-cost-abs', 'theo-limits-summary', 'theo-limits-save-msg'); }
+async function saveIdaLimits()  { await _saveAgentLimit('bewertung', 'ida-cost-abs',  'ida-limits-summary',  'ida-limits-save-msg'); }
+
 function toggleNilsManual() {
   document.getElementById('nils-manual-panel').classList.toggle('open');
 }
@@ -3493,6 +3593,7 @@ function toggleFredManual()  { const p=document.getElementById('fred-manual-pane
 function toggleFinnSkills()  { const p=document.getElementById('finn-skills-panel');  const a=document.getElementById('finn-skills-arrow');  const o=p.classList.toggle('open'); a.classList.toggle('open',o); }
 function toggleFinnProps()   { const p=document.getElementById('finn-props-panel');   const a=document.getElementById('finn-props-arrow');   const o=p.classList.toggle('open'); a.classList.toggle('open',o); }
 function toggleFinnSched()   { const p=document.getElementById('finn-sched-panel');   const a=document.getElementById('finn-sched-arrow');   const o=p.classList.toggle('open'); a.classList.toggle('open',o); }
+function toggleFinnLimits()  { const p=document.getElementById('finn-limits-panel'); const a=document.getElementById('finn-limits-arrow'); const o=p.classList.toggle('open'); a.classList.toggle('open',o); }
 function toggleFinnManual()  { const p=document.getElementById('finn-manual-panel');  const a=document.getElementById('finn-manual-arrow');  const o=p.classList.toggle('open'); a.classList.toggle('open',o); }
 function toggleMatsSkills()  { const p=document.getElementById('mats-skills-panel');  const a=document.getElementById('mats-skills-arrow');  const o=p.classList.toggle('open'); a.classList.toggle('open',o); }
 function toggleMatsProps()   { const p=document.getElementById('mats-props-panel');   const a=document.getElementById('mats-props-arrow');   const o=p.classList.toggle('open'); a.classList.toggle('open',o); }
@@ -3505,10 +3606,12 @@ function toggleLenaManual()  { const p=document.getElementById('lena-manual-pane
 function toggleTheoSkills()  { const p=document.getElementById('theo-skills-panel');  const a=document.getElementById('theo-skills-arrow');  const o=p.classList.toggle('open'); a.classList.toggle('open',o); }
 function toggleTheoProps()   { const p=document.getElementById('theo-props-panel');   const a=document.getElementById('theo-props-arrow');   const o=p.classList.toggle('open'); a.classList.toggle('open',o); }
 function toggleTheoSched()   { const p=document.getElementById('theo-sched-panel');   const a=document.getElementById('theo-sched-arrow');   const o=p.classList.toggle('open'); a.classList.toggle('open',o); }
+function toggleTheoLimits()  { const p=document.getElementById('theo-limits-panel'); const a=document.getElementById('theo-limits-arrow'); const o=p.classList.toggle('open'); a.classList.toggle('open',o); }
 function toggleTheoManual()  { const p=document.getElementById('theo-manual-panel');  const a=document.getElementById('theo-manual-arrow');  const o=p.classList.toggle('open'); a.classList.toggle('open',o); }
 function toggleIdaSkills()   { const p=document.getElementById('ida-skills-panel');   const a=document.getElementById('ida-skills-arrow');   const o=p.classList.toggle('open'); a.classList.toggle('open',o); }
 function toggleIdaProps()    { const p=document.getElementById('ida-props-panel');    const a=document.getElementById('ida-props-arrow');    const o=p.classList.toggle('open'); a.classList.toggle('open',o); }
 function toggleIdaSched()    { const p=document.getElementById('ida-sched-panel');    const a=document.getElementById('ida-sched-arrow');    const o=p.classList.toggle('open'); a.classList.toggle('open',o); }
+function toggleIdaLimits()   { const p=document.getElementById('ida-limits-panel');  const a=document.getElementById('ida-limits-arrow');  const o=p.classList.toggle('open'); a.classList.toggle('open',o); }
 
 function toggleSolSched() {
   const p = document.getElementById('sol-sched-panel');
@@ -3899,11 +4002,14 @@ document.addEventListener('DOMContentLoaded', function() {
   loadAgentSched('sol','sol_selector');
   loadAgentSched('mats','pdf');
   loadAgentSched('lena','search');
-  // Limits- und Zeitplan-Summary für Nils und Maja direkt beim Laden setzen
+  // Limits- und Zeitplan-Summary direkt beim Laden setzen
   loadNilsLimits();
   loadMayaLimits();
   loadNilsSched();
   loadMayaSched();
+  _loadAgentLimit('scrape',    'finn-cost-abs', 'finn-limits-summary');
+  _loadAgentLimit('group',     'theo-cost-abs', 'theo-limits-summary');
+  _loadAgentLimit('bewertung', 'ida-cost-abs',  'ida-limits-summary');
 });
 
 // Lädt nur die Ø-Kosten-Pille ohne den Panel-Body zu berühren

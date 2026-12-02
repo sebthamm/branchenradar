@@ -126,6 +126,7 @@ def run(dry_run=False):
     method  = finn_cfg.get("method", "")
     hint    = finn_cfg.get("hint", "")
     model   = finn_cfg.get("model") or "claude-haiku-4-5-20251001"
+    cost_limit_usd = float(finn_cfg.get("cost_limit_usd", 0) or 0)
 
     scrape_data = _load_json(SCRAPE_LATEST_FILE, {})
     candidates  = scrape_data.get("candidates", [])
@@ -213,6 +214,14 @@ def run(dry_run=False):
                 log.error("API-Fehler %s: %s", kuerzel, e)
 
         sources_checked += 1
+
+        if cost_limit_usd > 0:
+            cost_so_far = round(in_tokens_total / 1_000_000 * 1.0 + out_tokens_total / 1_000_000 * 5.0, 4)
+            if cost_so_far >= cost_limit_usd:
+                log.warning("Kostenlimit %.2f USD erreicht (%.4f USD) — Lauf nach %d Quellen abgebrochen",
+                            cost_limit_usd, cost_so_far, sources_checked)
+                errors.append(f"KOSTENLIMIT ${cost_limit_usd:.2f} erreicht — {sources_checked} von {len(by_source)} Quellen verarbeitet")
+                break
 
     duration_s = round(time.time() - t_start, 1)
     p_in, p_out = 1.0, 5.0  # Haiku-Preise

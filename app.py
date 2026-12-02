@@ -4671,7 +4671,7 @@ def ida_run():
 
     import threading
 
-    _IDA_MAX_COST = 1.0  # USD
+    _IDA_MAX_COST = float(ida_cfg.get("cost_limit_usd", 0) or 1.0)
     _ida_cancel = False
 
     def _write_ida_step(step):

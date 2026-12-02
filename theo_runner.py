@@ -94,6 +94,7 @@ def run(theo_cfg: dict, api_key: str, status_callback=None) -> dict:
     model = theo_cfg.get("model", "claude-haiku-4-5-20251001")
     date_from = theo_cfg.get("date_from", "")
     date_to   = theo_cfg.get("date_to", "")
+    cost_limit_usd = float(theo_cfg.get("cost_limit_usd", 0) or 0)
 
     import anthropic
     client = anthropic.Anthropic(api_key=api_key)
@@ -157,6 +158,23 @@ def run(theo_cfg: dict, api_key: str, status_callback=None) -> dict:
         if groups is None:
             log.error("Theo: JSON-Parse nach Retry fehlgeschlagen — leere Gruppen")
             groups = []
+
+    cost_so_far = _agent_cost(model, in_tok, out_tok)
+    if cost_limit_usd > 0 and cost_so_far >= cost_limit_usd:
+        log.warning("Theo: Kostenlimit %.2f USD erreicht (%.4f USD) — Lauf abgebrochen", cost_limit_usd, cost_so_far)
+        status = {
+            "run_at":            datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
+            "model":             model,
+            "groups_added":      0,
+            "signals_processed": len(signals),
+            "input_tokens":      in_tok,
+            "output_tokens":     out_tok,
+            "cost_usd":          cost_so_far,
+            "error":             f"KOSTENLIMIT ${cost_limit_usd:.2f} erreicht",
+        }
+        _save(THEO_STATUS_FILE, status)
+        _append_history(status)
+        return status
 
     existing = _load(SIGNAL_MATCHES, [])
     if not isinstance(existing, list):
