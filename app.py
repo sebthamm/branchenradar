@@ -249,6 +249,32 @@ _DOMAIN_KUERZEL = {
     "gkv-spitzenverband.de":           "GKV-SV",
     "kbv.de":                          "KBV",
     "kzbv.de":                         "KZBV",
+    # KZV-Regional (Kassenzahnärztliche Vereinigungen) → alle Zahnarzt-only
+    "kzv-saarland.de":                 "KS",
+    "kzv-sachsen.de":                  "KS2",
+    "kzv-sachsen-anhalt.de":           "KSA",
+    "kzv-sh.de":                       "KSH",
+    "kzv-thueringen.de":               "KT",
+    "kzv-wl.de":                       "KWL",
+    "kzv-rlp.de":                      "KRP",
+    "kzvrlp.de":                       "KRP",
+    "kzv-bawue.de":                    "KBW",
+    "kzv-berlin.de":                   "KB2",
+    "kzv-bb.de":                       "KLB",
+    "kzv-bremen.de":                   "KB3",
+    "kzv-hamburg.de":                  "KH",
+    "kzv-hessen.de":                   "KH2",
+    "kzv-mv.de":                       "KMV",
+    "kzv-niedersachsen.de":            "KN",
+    "kzv-nordrhein.de":                "KN2",
+    "kzv-bayerns.de":                  "KB",
+    # Zahnärztekammern
+    "bzaek.de":                        "BZÄK",
+    "zahnaerztekammer.de":             "BZÄK",
+    # Dental-Fachmedien
+    "zm-online.de":                    "DW",
+    "dzw.de":                          "DW",
+    "quintessence-publishing.com":     "QP",
 }
 
 def _signal_kuerzel(sig):
@@ -261,18 +287,33 @@ def _signal_kuerzel(sig):
                 return kuerzel
     return None
 
+# Titel-Keywords die auf Zahnarzt-spezifische Signale hinweisen
+_DENTAL_TITLE_KEYWORDS = [
+    "Zahnarzt", "Zahnärzt", "Zahnarztprax", "Zahnärztin",
+    "Mundhöhlenkrebs", "Kariesdiagnose", "Schienentherapie",
+    "BEMA", "Festzuschüsse", "Zahnarzt",
+]
+
+def _signal_is_dental_by_title(sig):
+    # Nur Titel prüfen, nicht Summary — vermeidet Fehlfilterung bei Signalen,
+    # die Zahnarztpraxen als Nebenerwähnung haben
+    title = sig.get("title") or ""
+    return any(kw in title for kw in _DENTAL_TITLE_KEYWORDS)
+
 def _signal_relevant_fachrichtung(sig, fach):
     rf = (sig.get("relevant_for") or {}).get("fachrichtung")
     if rf:
         if "alle" in rf: return True
         return fach in rf
     kuerzel = _signal_kuerzel(sig)
-    if not kuerzel: return True
-    # Zahnarzt-spezifische Quellen für Nicht-Zahnarzt-Praxen ausblenden
-    if kuerzel in _DENTAL_ONLY_SOURCES and fach != "zahnarzt":
+    # Zahnarzt-spezifische Quellen (via Kürzel oder Domain) ausblenden
+    if kuerzel and kuerzel in _DENTAL_ONLY_SOURCES and fach != "zahnarzt":
+        return False
+    # Fallback: Titel-Analyse wenn kein eindeutiges Kürzel
+    if not kuerzel and fach != "zahnarzt" and _signal_is_dental_by_title(sig):
         return False
     allowed = _QUELLEN_FILTER.get(fach, set())
-    if kuerzel in allowed: return True
+    if kuerzel and kuerzel in allowed: return True
     # Unbekannte Quelle außerhalb der Blocklist → durchlassen
     return True
 
