@@ -492,30 +492,32 @@
   /* ── Master-Detail Redesign ─────────────────────────────────── */
 
   /* Greeting: flex row auf Desktop, gestapelt auf Mobile */
-  .greeting-inner { display: flex; align-items: center; justify-content: space-between; gap: 28px; max-width: 1200px; margin: 0 auto; }
-  .greeting-left { flex: 1; min-width: 0; }
+  .greeting-inner { display: flex; align-items: center; justify-content: flex-start; gap: 48px; max-width: 1200px; margin: 0 auto; }
+  .greeting-left { flex: 0 1 auto; min-width: 0; }
 
   /* Radar-im-Überblick Block (neben der Begrüßung auf Desktop, darunter auf Mobile) */
-  .greeting-overview { flex-shrink: 0; background: #1d3d28; border-radius: 14px; padding: 18px 20px 14px; min-width: 260px; }
-  .overview-label { font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: .1em; color: rgba(255,255,255,.5); margin-bottom: 12px; }
+  .greeting-overview { flex-shrink: 0; }
+  .overview-label { display: none; }
   .greeting-overview .prio-circles { gap: 0; }
-  .greeting-overview .prio-circle-item { padding: 5px 12px; border-radius: 8px; }
-  .greeting-overview .prio-circle-item:hover { background: rgba(255,255,255,.08); }
-  .greeting-overview .prio-ring { border-color: rgba(255,255,255,.25); color: rgba(255,255,255,.8); width: 38px; height: 38px; }
+  .greeting-overview .prio-circle-item { padding: 4px 10px; border-radius: 8px; }
+  .greeting-overview .prio-circle-item:hover { background: var(--surface2); }
+  .greeting-overview .prio-ring { width: 38px; height: 38px; }
   .greeting-overview .prio-circle-item.muss  .prio-ring { border-color: #e06060; color: #e06060; }
   .greeting-overview .prio-circle-item.sollte .prio-ring { border-color: var(--s-announced); color: var(--s-announced); }
   .greeting-overview .prio-circle-item.kann  .prio-ring { border-color: #5aad7a; color: #5aad7a; }
-  .greeting-overview .prio-circle-label { color: rgba(255,255,255,.65); }
-  .greeting-overview .prio-circles-sep { background: rgba(255,255,255,.15); }
-  .overview-status { font-size: 12px; color: rgba(255,255,255,.5); margin-top: 10px; padding-top: 8px; border-top: 1px solid rgba(255,255,255,.12); }
-  .overview-updated { display: inline-flex; align-items: center; gap: 5px; font-size: 11px; color: rgba(255,255,255,.45); float: right; margin-top: -2px; }
-  .overview-dot { width: 7px; height: 7px; border-radius: 50%; background: #5aad7a; }
+  .greeting-overview .prio-circle-label { color: var(--muted); }
+  .greeting-overview .prio-circles-sep { background: var(--border); }
+  .overview-status { font-size: 11px; color: var(--faint); margin-top: 6px; }
+  .overview-updated { display: none; }
+  .overview-dot { display: none; }
 
   /* Signals-Abschnittsheader (über der Liste, Desktop) */
   .signals-section-hdr { display: none; }
   @media (min-width: 761px) {
-    .signals-section-hdr { display: flex; align-items: center; gap: 12px; max-width: 1200px; margin: 0 auto; padding: 18px 0 14px; border-bottom: 1px solid var(--border); }
-    .signals-section-title { font-family: Georgia, "Times New Roman", serif; font-size: 20px; font-weight: normal; color: var(--text); flex: 1; }
+    .signals-section-hdr { display: block; max-width: 1200px; margin: 0 auto; padding: 16px 32px 0; }
+    .signals-section-top { display: flex; align-items: baseline; gap: 10px; margin-bottom: 10px; }
+    .signals-section-title { font-family: 'Lora', Georgia, serif; font-size: 20px; font-weight: normal; color: var(--text); }
+    .signals-toolbar { display: flex; align-items: center; gap: 8px; padding-bottom: 14px; border-bottom: 1px solid var(--border); }
     .toolbar-search-wrap { position: relative; display: flex; align-items: center; }
     .toolbar-search-wrap svg { position: absolute; left: 9px; color: var(--faint); pointer-events: none; }
     .toolbar-search-input { border: 1px solid var(--border); border-radius: 7px; background: var(--bg); color: var(--text); font-size: 13px; padding: 7px 10px 7px 30px; outline: none; width: 190px; font-family: inherit; transition: border-color .15s; }
@@ -543,10 +545,9 @@
     .signal-list .card-title { font-size: 14px; line-height: 1.4; margin-bottom: 0; }
     .signal-list .prio-badge { font-size: 9px; padding: 2px 7px; min-width: 40px; }
     .signal-list .prio-drop-arrow, .signal-list .history-btn, .signal-list .prio-reset-wrap, .signal-list .extended-wrap { display: none !important; }
-    /* Legend-Bar auf Desktop: nur Steuerelemente, keine Kreise */
-    .legend-row-counts { display: none !important; }
-    .legend-inner { justify-content: flex-end; }
-    .legend-bar { border-top: none; }
+    /* Legend-Bar auf Desktop komplett ausblenden — Controls sind im signals-section-hdr */
+    .legend-bar { display: none !important; }
+    .mobile-search-row { display: none !important; }
   }
 
   /* Detail-Panel Inhalt */
@@ -567,10 +568,9 @@
   .dp-hide-btn { background: none; border: 1px solid var(--border); border-radius: 6px; padding: 8px 14px; font-size: 12px; color: var(--muted); cursor: pointer; font-family: inherit; }
   .dp-hide-btn:hover { border-color: var(--s-action); color: var(--s-action); }
 
-  /* Mobile: Overview-Block als voller Card unter Greeting */
+  /* Mobile: Overview-Block unter Greeting */
   @media (max-width: 760px) {
-    .greeting-inner { flex-direction: column; gap: 14px; }
-    .greeting-overview { min-width: 0; border-radius: 10px; }
+    .greeting-inner { flex-direction: column; align-items: flex-start; gap: 14px; }
     .greeting-overview .prio-circle-item { flex: 1; justify-content: center; }
     .greeting-overview .prio-circles-sep { display: none; }
     .detail-panel { display: none; }
@@ -751,38 +751,42 @@
 {% endif %}
 
 <div class="signals-section-hdr" id="signals-section-header-desktop">
-  <span class="signals-section-title">Signale</span>
-  <div class="toolbar-search-wrap">
-    <svg width="14" height="14" viewBox="0 0 16 16" fill="none" style="position:absolute;left:9px;pointer-events:none;color:var(--faint)"><circle cx="6.5" cy="6.5" r="5" stroke="currentColor" stroke-width="1.5"/><line x1="10.5" y1="10.5" x2="14" y2="14" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
-    <input type="text" class="toolbar-search-input" id="toolbar-search-input" placeholder="Signale suchen…" oninput="doSearch(this.value)" autocomplete="off">
+  <div class="signals-section-top">
+    <span class="signals-section-title">Signale</span>
+    <span class="result-count" id="toolbar-result-count"></span>
   </div>
+  <div class="signals-toolbar">
+    <div class="toolbar-search-wrap">
+      <svg width="14" height="14" viewBox="0 0 16 16" fill="none"><circle cx="6.5" cy="6.5" r="5" stroke="currentColor" stroke-width="1.5"/><line x1="10.5" y1="10.5" x2="14" y2="14" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+      <input type="text" class="toolbar-search-input" id="toolbar-search-input" placeholder="Signale suchen…" oninput="doSearch(this.value)" autocomplete="off">
+    </div>
 
-  {# Filter (Desktop Toolbar) #}
-  <div class="ctrl-wrap" id="toolbar-filter-wrap">
-    <button class="ctrl-btn" id="toolbar-filter-btn" onclick="toggleFilterDropdown(event,'toolbar-filter-wrap','toolbar-filter-btn','toolbar-filter-dropdown')">
-      <svg width="13" height="13" viewBox="0 0 13 13" fill="none"><path d="M1 2.5h11M3 6.5h7M5 10.5h3" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg>
-      Filter
-      <span class="ctrl-badge" id="toolbar-filter-badge" style="display:none">0</span>
-      <span class="ctrl-chevron">▼</span>
-    </button>
-    <div class="ctrl-dropdown" id="toolbar-filter-dropdown"></div>
-  </div>
+    {# Filter (Desktop Toolbar) #}
+    <div class="ctrl-wrap" id="toolbar-filter-wrap">
+      <button class="ctrl-btn" id="toolbar-filter-btn" onclick="toggleFilterDropdown(event,'toolbar-filter-wrap','toolbar-filter-btn','toolbar-filter-dropdown')">
+        <svg width="13" height="13" viewBox="0 0 13 13" fill="none"><path d="M1 2.5h11M3 6.5h7M5 10.5h3" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg>
+        Filter
+        <span class="ctrl-badge" id="toolbar-filter-badge" style="display:none">0</span>
+        <span class="ctrl-chevron">▼</span>
+      </button>
+      <div class="ctrl-dropdown" id="toolbar-filter-dropdown"></div>
+    </div>
 
-  {# Sortierung (Desktop Toolbar) #}
-  <div class="ctrl-wrap" id="toolbar-sort-wrap">
-    <button class="ctrl-btn" id="toolbar-sort-btn" onclick="toggleSortDropdown(event)">
-      <svg width="13" height="13" viewBox="0 0 13 13" fill="none"><path d="M1 2.5h8M1 6.5h5.5M1 10.5h3" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/><path d="M10.5 3v7M10.5 10l-1.5-1.5M10.5 10l1.5-1.5" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
-      Sortierung
-      <span class="ctrl-chevron">▼</span>
-    </button>
-    <div class="ctrl-dropdown" id="toolbar-sort-dropdown">
-      <button class="sort-option active" data-val="prio" onclick="selectSort(this)">Priorität</button>
-      <button class="sort-option" data-val="date-desc" onclick="selectSort(this)">Datum (neueste zuerst)</button>
-      <button class="sort-option" data-val="date-asc" onclick="selectSort(this)">Datum (älteste zuerst)</button>
-      <button class="sort-option" data-val="todo-first" onclick="selectSort(this)">Aufgaben zuerst</button>
+    {# Sortierung (Desktop Toolbar) #}
+    <div class="ctrl-wrap" id="toolbar-sort-wrap">
+      <button class="ctrl-btn" id="toolbar-sort-btn" onclick="toggleSortDropdown(event)">
+        <svg width="13" height="13" viewBox="0 0 13 13" fill="none"><path d="M1 2.5h8M1 6.5h5.5M1 10.5h3" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/><path d="M10.5 3v7M10.5 10l-1.5-1.5M10.5 10l1.5-1.5" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        Sortierung
+        <span class="ctrl-chevron">▼</span>
+      </button>
+      <div class="ctrl-dropdown" id="toolbar-sort-dropdown">
+        <button class="sort-option active" data-val="prio" onclick="selectSort(this)">Priorität</button>
+        <button class="sort-option" data-val="date-desc" onclick="selectSort(this)">Datum (neueste zuerst)</button>
+        <button class="sort-option" data-val="date-asc" onclick="selectSort(this)">Datum (älteste zuerst)</button>
+        <button class="sort-option" data-val="todo-first" onclick="selectSort(this)">Aufgaben zuerst</button>
+      </div>
     </div>
   </div>
-  <span class="result-count" id="toolbar-result-count" style="margin-left:4px"></span>
 </div>
 
 <main class="main">
@@ -1266,7 +1270,6 @@ function selectCard(card) {
   }
 
   html += '<div class="dp-actions">';
-  html += '<button class="dp-todo-btn" onclick="openTodoModal(\'' + _esc(sigId) + '\',\'' + _esc(title.replace(/'/g,"\\'")) + '\',window.location.href,null)">Aufgabe anlegen</button>';
   html += '</div>';
   html += '</div>';
 
@@ -1440,7 +1443,10 @@ function updateVisibility() {
   document.getElementById('count-kann').textContent   = prioCounts.kann;
   const q = document.getElementById('search-input').value.trim();
   const filtered = _activeSec !== 'all' || _activeCats.size > 0 || q;
-  document.getElementById('result-count').textContent = filtered ? `${visible} Ergebnis${visible !== 1 ? 'se' : ''}` : '';
+  var _rcText = filtered ? `${visible} Ergebnis${visible !== 1 ? 'se' : ''}` : `${visible}`;
+  document.getElementById('result-count').textContent = filtered ? _rcText : '';
+  var _trc = document.getElementById('toolbar-result-count');
+  if (_trc) _trc.textContent = _rcText;
   document.getElementById('empty-state').style.display = visible === 0 && document.querySelectorAll('.card').length > 0 ? '' : 'none';
 }
 </script>
