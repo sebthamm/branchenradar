@@ -1075,12 +1075,14 @@ def inject_globals():
     if uid:
         todos = load_todos()
         if eff_role in ("admin", "superadmin"):
-            # open todos for entity + unread done-notifications
+            # unread done-notifications + unread user comments on assigned todos
             badge = sum(
                 1 for t in todos
-                if t.get("entity_id") == eff_eid and (
-                    (not t.get("done")) or
-                    (t.get("done") and t.get("assigned_by") == uid and not t.get("admin_read_at"))
+                if t.get("entity_id") == eff_eid and t.get("assigned_by") == uid
+                and (
+                    (t.get("done") and not t.get("admin_read_at"))
+                    or ("admin_comment_read_at" in t and t.get("admin_comment_read_at") is None
+                        and not t.get("done"))
                 )
             )
         else:
@@ -2047,6 +2049,7 @@ def todo_add_comment(todo_id):
     if not text:
         return redirect(request.form.get("next") or url_for("todos"))
     todos = load_todos()
+    commenter_role = session.get("role")
     for t in todos:
         if t["id"] == todo_id:
             comments = t.get("comments") or []
@@ -2057,6 +2060,9 @@ def todo_add_comment(todo_id):
                 "created_at": datetime.now().isoformat(),
             })
             t["comments"] = comments
+            # If a non-admin user comments, notify admin
+            if commenter_role not in ("admin", "superadmin"):
+                t["admin_comment_read_at"] = None
             break
     save_todos(todos)
     return redirect((request.form.get("next") or url_for("todos")) + f"#todo-{todo_id}")
@@ -2072,21 +2078,32 @@ def todos():
     eff_role = session.get("view_as_role") or role
     all_todos = load_todos()
 
+    today_str = datetime.now().strftime("%Y-%m-%d")
+
+    def _not_snoozed(t):
+        s = t.get("snoozed_until")
+        return not s or s <= today_str
+
     if eff_role in ("admin", "superadmin"):
-        my_todos = [t for t in all_todos if t.get("entity_id") == eff_eid]
-        # Mark done-notifications as read for this admin
+        my_todos = [t for t in all_todos if t.get("entity_id") == eff_eid and _not_snoozed(t)]
+        # Mark done-notifications and unread comments as read for this admin
         changed = False
         for t in all_todos:
-            if t.get("assigned_by") == uid and t.get("done") and not t.get("admin_read_at"):
-                t["admin_read_at"] = datetime.now().isoformat()
-                changed = True
+            if t.get("assigned_by") == uid:
+                if t.get("done") and not t.get("admin_read_at"):
+                    t["admin_read_at"] = datetime.now().isoformat()
+                    changed = True
+                if "admin_comment_read_at" in t and t.get("admin_comment_read_at") is None and not t.get("done"):
+                    t["admin_comment_read_at"] = datetime.now().isoformat()
+                    changed = True
         if changed:
             save_todos(all_todos)
     else:
         my_todos = [t for t in all_todos if
+                    _not_snoozed(t) and (
                     t.get("assigned_to") == uid or
                     uid in (t.get("co_assignees") or []) or
-                    uid in (t.get("info_to") or [])]
+                    uid in (t.get("info_to") or []))]
         # Mark assignee unread as read
         changed = False
         for t in all_todos:
@@ -2100,7 +2117,7 @@ def todos():
     sig_map    = {s["id"]: s for s in load_signal_final().get("signals", [])}
     user_map   = {u["id"]: u for u in all_users}
     cats       = entity_todo_categories(eff_eid)
-    today      = datetime.now().strftime("%Y-%m-%d")
+    today      = today_str
     entity_obj = get_entity(eff_eid) or {}
     entity_teams = entity_obj.get("teams", [])
 
@@ -2185,11 +2202,14 @@ def todo_new():
         "info_acknowledged_by": [],
         "assignee_read_at": None,
         "admin_read_at":   None,
+        "admin_comment_read_at": None,
         "created_by":      uid,
         "created_at":      datetime.now().isoformat(),
         "todo_type":       request.form.get("todo_type", "task"),
         "recipients":      request.form.get("recipients", "all"),
         "recurring":       request.form.get("recurring", "none"),
+        "priority":        request.form.get("priority", "normal"),
+        "snoozed_until":   None,
         "read_by":         [],
         "comments":        [],
         **sig_snapshot,
@@ -2378,6 +2398,47 @@ def todo_update_info_to(todo_id):
             break
     save_todos(todos)
     return redirect(url_for("todos"))
+
+
+@app.route("/todos/<todo_id>/snooze", methods=["POST"])
+@login_required
+def todo_snooze(todo_id):
+    days = int(request.form.get("days", 1))
+    days = min(max(days, 1), 90)
+    snoozed_until = (datetime.now() + timedelta(days=days)).strftime("%Y-%m-%d")
+    todos = load_todos()
+    for t in todos:
+        if t["id"] == todo_id:
+            t["snoozed_until"] = snoozed_until
+            break
+    save_todos(todos)
+    return redirect(request.form.get("next") or url_for("todos"))
+
+
+@app.route("/todos/<todo_id>/snooze-cancel", methods=["POST"])
+@login_required
+def todo_snooze_cancel(todo_id):
+    todos = load_todos()
+    for t in todos:
+        if t["id"] == todo_id:
+            t["snoozed_until"] = None
+            break
+    save_todos(todos)
+    return redirect(request.form.get("next") or url_for("todos"))
+
+
+@app.route("/todos/<todo_id>/admin-ack", methods=["POST"])
+@role_required("admin", "superadmin")
+def todo_admin_ack(todo_id):
+    """Admin quittiert eine erledigte Aufgabe (archiviert sie nach Bestätigung)."""
+    todos = load_todos()
+    for t in todos:
+        if t["id"] == todo_id:
+            t["admin_read_at"] = datetime.now().isoformat()
+            t["status"] = "archiviert"
+            break
+    save_todos(todos)
+    return redirect(request.form.get("next") or url_for("todos"))
 
 
 # ── Settings ──────────────────────────────────────────────────────────────────

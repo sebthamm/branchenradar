@@ -165,6 +165,32 @@
   .manage-btn:hover { background:var(--navy); color:#fff; }
   .manage-toggle { background:none; border:none; cursor:pointer; font-size:11px; color:var(--faint); padding:4px 6px; border-radius:4px; transition:color .15s; }
   .manage-toggle:hover { color:var(--text); background:var(--surface2); }
+
+  /* Priority badges */
+  .prio-badge { display:inline-flex; align-items:center; gap:3px; font-size:10px; font-weight:700; text-transform:uppercase; letter-spacing:.05em; border-radius:3px; padding:2px 7px; }
+  .prio-badge.hoch { color:#b91c1c; background:color-mix(in srgb, #ef4444 12%, transparent); border:1px solid #ef4444; }
+  .prio-badge.niedrig { color:var(--faint); background:var(--surface2); border:1px solid var(--border); }
+
+  /* Due-date traffic light */
+  .due-badge { display:inline-flex; align-items:center; gap:4px; font-size:11px; font-weight:600; border-radius:4px; padding:2px 8px; }
+  .due-badge.due-ok { color:#15803d; background:color-mix(in srgb, #22c55e 10%, transparent); }
+  .due-badge.due-warn { color:#b45309; background:color-mix(in srgb, #f59e0b 12%, transparent); }
+  .due-badge.due-overdue { color:#b91c1c; background:color-mix(in srgb, #ef4444 12%, transparent); }
+
+  /* Snooze */
+  .snooze-wrap { position:relative; display:inline-block; }
+  .snooze-menu { display:none; position:absolute; top:calc(100% + 4px); right:0; z-index:300; background:var(--surface); border:1px solid var(--border); border-radius:8px; box-shadow:0 4px 20px rgba(0,0,0,.12); min-width:160px; padding:5px; }
+  .snooze-menu.open { display:block; }
+  .snooze-opt { display:block; padding:7px 11px; font-size:12px; color:var(--text); border-radius:5px; cursor:pointer; background:none; border:none; width:100%; text-align:left; font-family:inherit; transition:background .1s; }
+  .snooze-opt:hover { background:var(--surface2); }
+  .snoozed-badge { display:inline-flex; align-items:center; gap:4px; font-size:11px; color:var(--muted); background:var(--surface2); border:1px solid var(--border); border-radius:3px; padding:2px 7px; margin-bottom:4px; }
+
+  /* Admin ack button */
+  .ack-todo-btn { font-size:11px; font-weight:600; color:var(--s-active); background:color-mix(in srgb, var(--s-active) 8%, transparent); border:1px solid var(--s-active); border-radius:5px; padding:5px 12px; cursor:pointer; font-family:inherit; transition:all .15s; }
+  .ack-todo-btn:hover { background:var(--s-active); color:#fff; }
+
+  /* Comment notification dot */
+  .comment-notif { display:inline-flex; align-items:center; gap:4px; font-size:10px; font-weight:700; color:#b45309; background:color-mix(in srgb, #f59e0b 12%, transparent); border:1px solid #f59e0b; border-radius:3px; padding:2px 7px; margin-bottom:4px; }
 </style>
 {% endblock %}
 {% macro signal_ctx(t, sig) %}
@@ -285,11 +311,26 @@
     </div>
     {% endif %}
 
+    {# Priorität-Dropdown #}
+    <div class="filter-dropdown" id="dd-prio">
+      <button class="filter-btn" id="dd-prio-btn" onclick="toggleDropdown('dd-prio')">
+        Priorität <span class="caret">▾</span>
+      </button>
+      <div class="filter-menu" id="dd-prio-menu">
+        <label class="filter-opt"><input type="checkbox" data-prio="hoch" onchange="applyDropdownFilter()"> ↑ Hoch</label>
+        <label class="filter-opt"><input type="checkbox" data-prio="normal" onchange="applyDropdownFilter()"> Normal</label>
+        <label class="filter-opt"><input type="checkbox" data-prio="niedrig" onchange="applyDropdownFilter()"> ↓ Niedrig</label>
+        <div class="filter-sep"></div>
+        <span class="filter-clear" onclick="clearPrioFilter()">Filter zurücksetzen</span>
+      </div>
+    </div>
+
     {# Gruppierung #}
     <select id="group-select" onchange="applyDropdownFilter()" style="font-size:13px;padding:7px 13px;border-radius:8px;border:1px solid var(--border);background:var(--surface);color:var(--muted);outline:none;cursor:pointer;font-family:inherit">
       <option value="">Keine Gruppierung</option>
       <option value="cat">Nach Kategorie</option>
       <option value="deadline">Nach Fälligkeit</option>
+      <option value="prio">Nach Priorität</option>
     </select>
 
   </div>
@@ -310,8 +351,15 @@
     {% set co_assignees = t.get('co_assignees') or [] %}
     {% set info_to_ids = t.get('info_to') or [] %}
     {% set is_my_info = current_user_id in info_to_ids %}
+    {% set t_priority = t.get('priority') or 'normal' %}
+    {% set t_snoozed = t.get('snoozed_until') %}
+    {% set has_unread_comment = 'admin_comment_read_at' in t and t.get('admin_comment_read_at') is none and role in ('admin','superadmin') %}
+    {# Due date traffic light: >3 days=ok, 1-3=warn, overdue=red #}
+    {% if t.deadline %}
+      {% set days_diff = ((t.deadline | string | replace('-','') | int) - (today | replace('-','') | int)) %}
+    {% endif %}
     {% if not is_my_info %}
-    <div class="todo-card {% if overdue %}overdue{% elif is_returned %}{% if t.status == 'rueckfrage' %}overdue{% else %}overdue{% endif %}{% endif %}" style="{% if t.status == 'rueckfrage' %}border-left:3px solid #f59e0b{% elif t.status == 'zurueckgegeben' %}border-left:3px solid #ef4444{% endif %}" data-done="0" data-cat="{{ t.category }}" data-deadline="{{ t.deadline or '' }}" id="todo-{{ t.id }}">
+    <div class="todo-card {% if overdue %}overdue{% endif %}" style="{% if t.status == 'rueckfrage' %}border-left:3px solid #f59e0b{% elif t.status == 'zurueckgegeben' %}border-left:3px solid #ef4444{% elif t_priority == 'hoch' and not overdue %}border-left:3px solid #ef4444{% endif %}" data-done="0" data-cat="{{ t.category }}" data-deadline="{{ t.deadline or '' }}" data-priority="{{ t_priority }}" id="todo-{{ t.id }}">
       <div class="todo-check">
         <button type="button" class="check-btn" onclick="openDoneModal('{{ t.id }}')" title="Als erledigt markieren">✓</button>
       </div>
@@ -321,16 +369,27 @@
           {% if t.status == 'rueckfrage' %}? Rückfrage{% else %}↩ Zurückgegeben{% endif %}
         </div>
         {% endif %}
+        {% if has_unread_comment %}
+        <div class="comment-notif">💬 Neue Rückmeldung</div>
+        {% endif %}
+        <div class="todo-meta" style="margin-bottom:4px">
+          {% if t_priority == 'hoch' %}<span class="prio-badge hoch">↑ Hoch</span>{% endif %}
+          {% if t_priority == 'niedrig' %}<span class="prio-badge niedrig">↓ Niedrig</span>{% endif %}
+          {% if t.deadline %}
+            {% if overdue %}
+            <span class="due-badge due-overdue">⚠ Überfällig: {{ t.deadline }}</span>
+            {% elif t.deadline <= (today[:8] ~ '%02d' % ([today[8:10]|int + 3, 31]|min)) %}
+            <span class="due-badge due-warn">⏱ {{ t.deadline }}</span>
+            {% else %}
+            <span class="due-badge due-ok">⏱ {{ t.deadline }}</span>
+            {% endif %}
+          {% endif %}
+        </div>
         <div class="todo-cat">{{ t.category or 'ToDo' }}</div>
         {% if sig %}<div class="todo-signal">{{ sig.title }}</div>
         {% elif t.signal_title %}<div class="todo-signal">{{ t.signal_title }}</div>{% endif %}
         {{ signal_ctx(t, sig) }}
         <div class="todo-meta">
-          {% if t.deadline %}
-          <span class="deadline-tag {% if overdue %}overdue{% else %}ok{% endif %}">
-            {% if overdue %}⚠ Überfällig: {% else %}⏱ {% endif %}{{ t.deadline }}
-          </span>
-          {% endif %}
           {% if assignee %}<span class="assign-tag">→ {{ assignee.name or assignee.username }}</span>{% endif %}
           {% if assigner and role != 'admin' %}<span class="assign-tag">von {{ assigner.name or assigner.username }}</span>{% endif %}
           {% if t.recurring and t.recurring != 'none' %}<span style="font-size:10px;font-weight:600;color:var(--muted);background:var(--surface2);border-radius:3px;padding:2px 6px;text-transform:uppercase;letter-spacing:.04em">↻ {% if t.recurring == 'weekly' %}Wöchentl.{% elif t.recurring == 'monthly' %}Monatl.{% elif t.recurring == 'quarterly' %}Quartalsw.{% endif %}</span>{% endif %}
@@ -368,6 +427,19 @@
           </select>
         </form>
         {% endif %}
+        {# Snooze button #}
+        <div class="snooze-wrap">
+          <button type="button" class="icon-btn" title="Zurückstellen" onclick="toggleSnoozeMenu('snooze-{{ t.id }}')">💤</button>
+          <div class="snooze-menu" id="snooze-{{ t.id }}">
+            {% for d, lbl in [(1,'Morgen'), (3,'In 3 Tagen'), (7,'In einer Woche'), (14,'In 2 Wochen')] %}
+            <form method="post" action="{{ url_for('todo_snooze', todo_id=t.id) }}">
+              <input type="hidden" name="days" value="{{ d }}">
+              <input type="hidden" name="next" value="{{ request.path }}">
+              <button type="submit" class="snooze-opt">{{ lbl }}</button>
+            </form>
+            {% endfor %}
+          </div>
+        </div>
         {% if role in ('admin','superadmin') %}
         <button type="button" class="icon-btn" title="Rückfrage / Zurückgeben" onclick="openReturnModal('{{ t.id }}')">↩</button>
         <button type="button" class="manage-toggle" title="Zuweisungen verwalten" onclick="toggleManagePanel('manage-{{ t.id }}')">⊕</button>
@@ -462,8 +534,15 @@
         {{ signal_ctx(t, sig) }}
         {% if t.comment %}<div class="todo-comment">{{ t.comment }}</div>{% endif %}
         {% if t.done_comment %}<div class="done-comment">Kommentar: {{ t.done_comment }}</div>{% endif %}
+        <form method="post" action="{{ url_for('todo_admin_ack', todo_id=t.id) }}" style="margin-top:10px">
+          <input type="hidden" name="next" value="{{ request.path }}">
+          <button type="submit" class="ack-todo-btn">✓ Quittieren &amp; Archivieren</button>
+        </form>
       </div>
       <div class="todo-actions">
+        <form method="post" action="{{ url_for('todo_reopen', todo_id=t.id) }}">
+          <button type="submit" class="icon-btn" title="Wieder öffnen">↩</button>
+        </form>
         <form method="post" action="{{ url_for('todo_delete', todo_id=t.id) }}" onsubmit="return confirm('ToDo löschen?')">
           <button type="submit" class="icon-btn" title="Löschen">✕</button>
         </form>
@@ -589,6 +668,9 @@ function _activeStatusFilters() {
 function _activeCatFilters() {
   return Array.from(document.querySelectorAll('#dd-cat-menu input:checked')).map(i => i.dataset.cat);
 }
+function _activePrioFilters() {
+  return Array.from(document.querySelectorAll('#dd-prio-menu input:checked')).map(i => i.dataset.prio);
+}
 
 function clearStatusFilter() {
   document.querySelectorAll('#dd-status-menu input').forEach(i => i.checked = false);
@@ -598,10 +680,15 @@ function clearCatFilter() {
   document.querySelectorAll('#dd-cat-menu input').forEach(i => i.checked = false);
   applyDropdownFilter();
 }
+function clearPrioFilter() {
+  document.querySelectorAll('#dd-prio-menu input').forEach(i => i.checked = false);
+  applyDropdownFilter();
+}
 
 function applyDropdownFilter() {
   const statusFilters = _activeStatusFilters();
   const catFilters    = _activeCatFilters();
+  const prioFilters   = _activePrioFilters();
 
   // Update button labels
   const statusBtn = document.getElementById('dd-status-btn');
@@ -624,11 +711,22 @@ function applyDropdownFilter() {
       catBtn.innerHTML = 'Kategorie <span class="caret">▾</span>';
     }
   }
+  const prioBtn = document.getElementById('dd-prio-btn');
+  if (prioBtn) {
+    if (prioFilters.length) {
+      prioBtn.classList.add('has-active');
+      prioBtn.innerHTML = 'Priorität <span class="badge">' + prioFilters.length + '</span> <span class="caret">▾</span>';
+    } else {
+      prioBtn.classList.remove('has-active');
+      prioBtn.innerHTML = 'Priorität <span class="caret">▾</span>';
+    }
+  }
 
   document.querySelectorAll('.todo-card').forEach(card => {
     const isDone   = card.dataset.done === '1';
     const deadline = card.dataset.deadline ? new Date(card.dataset.deadline) : null;
     const cat      = card.dataset.cat || '';
+    const prio     = card.dataset.priority || 'normal';
 
     let statusOk = true;
     if (statusFilters.length) {
@@ -641,8 +739,9 @@ function applyDropdownFilter() {
         return false;
       });
     }
-    const catOk = catFilters.length === 0 || catFilters.includes(cat);
-    card.style.display = (statusOk && catOk) ? '' : 'none';
+    const catOk  = catFilters.length === 0 || catFilters.includes(cat);
+    const prioOk = prioFilters.length === 0 || prioFilters.includes(prio);
+    card.style.display = (statusOk && catOk && prioOk) ? '' : 'none';
   });
 
   document.querySelectorAll('.section-lbl').forEach(lbl => {
@@ -712,5 +811,19 @@ function toggleManagePanel(id) {
   p.style.display = p.style.display === 'none' ? 'flex' : 'none';
   if (p.style.display === 'flex') p.style.flexDirection = 'column';
 }
+
+// Snooze menu toggle
+function toggleSnoozeMenu(id) {
+  var m = document.getElementById(id);
+  if (!m) return;
+  var isOpen = m.classList.contains('open');
+  document.querySelectorAll('.snooze-menu.open').forEach(function(x){ x.classList.remove('open'); });
+  if (!isOpen) m.classList.add('open');
+}
+document.addEventListener('click', function(e) {
+  if (!e.target.closest('.snooze-wrap')) {
+    document.querySelectorAll('.snooze-menu.open').forEach(function(m){ m.classList.remove('open'); });
+  }
+});
 </script>
 {% endblock %}

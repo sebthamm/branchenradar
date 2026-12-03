@@ -787,6 +787,12 @@ document.addEventListener('click', function(e) {
       <textarea name="comment" id="todo-comment" placeholder="Was genau ist zu tun?"></textarea>
       <label for="todo-notes">Notiz</label>
       <textarea name="notes" id="todo-notes" placeholder="Interne Anmerkung, Kontext oder Erinnerung…" style="min-height:60px"></textarea>
+      <label for="todo-priority">Priorität</label>
+      <select name="priority" id="todo-priority">
+        <option value="normal">Normal</option>
+        <option value="hoch">Hoch</option>
+        <option value="niedrig">Niedrig</option>
+      </select>
       <label for="todo-recurring">Wiederholung</label>
       <select name="recurring" id="todo-recurring">
         <option value="none">Einmalig</option>
@@ -812,6 +818,7 @@ function openTodoModal(signalId, signalTitle, nextUrl, variantenJson) {
   document.getElementById('todo-notes').value      = '';
   document.getElementById('todo-variante').value   = '';
   document.getElementById('todo-recurring').value  = 'none';
+  document.getElementById('todo-priority').value   = 'normal';
   document.getElementById('todo-title-row').style.display = 'none';
   document.querySelector('#todo-modal .modal-title').textContent = 'ToDo ableiten';
   setTodoType('task');
@@ -858,6 +865,7 @@ function openFreeTodoModal() {
   document.getElementById('todo-notes').value      = '';
   document.getElementById('todo-variante').value   = '';
   document.getElementById('todo-recurring').value  = 'none';
+  document.getElementById('todo-priority').value   = 'normal';
   document.getElementById('todo-title').value      = '';
   document.getElementById('todo-title-row').style.display = '';
   document.getElementById('todo-varianten-wrap').style.display = 'none';
