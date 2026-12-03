@@ -7,21 +7,24 @@
   .todo-list-panel { width:50%; border-right:1px solid var(--border); display:flex; flex-direction:column; min-width:0; }
   .todo-list-panel-header { padding:20px 20px 0; flex-shrink:0; }
   .todo-list-panel-scroll { flex:1; overflow-y:auto; padding:0 20px 32px; }
-  .todo-detail-panel { width:50%; overflow-y:auto; padding:24px 28px; min-width:0; }
+  .todo-detail-panel { width:50%; overflow-y:auto; padding:24px 28px; min-width:0; background:var(--bg); }
   .todo-detail-empty { display:flex; flex-direction:column; align-items:center; justify-content:center; height:100%; color:var(--faint); font-size:14px; text-align:center; gap:8px; }
   .todo-detail-empty svg { opacity:.25; }
-  #todo-detail-content .todo-card { cursor:default; margin-bottom:0; }
-  #todo-detail-content .todo-actions { display:flex !important; }
-  #todo-detail-content .snooze-menu { position:fixed; }
-  .todo-list-panel .todo-actions { display:none; }
+  /* List panel: compact – hide actions/panels */
+  .todo-list-panel .todo-actions { display:none !important; }
   .todo-list-panel .manage-panel { display:none !important; }
   .todo-list-panel .sig-ctx-box { display:none !important; }
   .todo-list-panel .sig-update-panel { display:none !important; }
-  .todo-list-panel .ack-todo-btn { display:none; }
-  .todo-card.td-selected { border-color:var(--navy) !important; box-shadow:0 0 0 2px color-mix(in srgb,var(--navy) 20%,transparent); }
-  .todo-placeholder { height:3px; border-radius:4px; background:color-mix(in srgb,var(--navy) 20%,transparent); margin-bottom:8px; }
-  .todo-card { cursor:pointer; }
-  #todo-detail-content .todo-card { cursor:default; }
+  .todo-list-panel .ack-todo-btn { display:none !important; }
+  .todo-list-panel .todo-card { cursor:pointer; }
+  /* Selected state in list */
+  .todo-card.td-selected { border-color:var(--navy) !important; background:color-mix(in srgb,var(--navy) 5%,var(--surface)) !important; }
+  /* Detail panel card */
+  #todo-detail-content .todo-card { cursor:default; border-radius:var(--radius); margin-bottom:0; }
+  #todo-detail-content .todo-actions { display:flex !important; }
+  #todo-detail-content .ack-todo-btn { display:inline-flex !important; }
+  #todo-detail-content .manage-panel { /* keep inline style */ }
+  #todo-detail-content .snooze-menu { position:fixed; }
   .page-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 16px; gap: 12px; flex-wrap: wrap; }
   .page-title { font-family: 'Lora', Georgia, serif; font-size: 22px; font-weight: normal; letter-spacing: -.01em; }
   @media (max-width: 760px) {
@@ -692,43 +695,41 @@
 const _today = new Date(); _today.setHours(0,0,0,0);
 const _weekEnd = new Date(_today); _weekEnd.setDate(_weekEnd.getDate() + 7);
 
-// Master-detail
+// Master-detail: card stays in list (marked), clone shown in detail panel
 var _tdSelected = null;
-var _tdPlaceholder = null;
 function selectTodo(card) {
   if (window.innerWidth <= 760) return;
-  // Don't trigger when clicking interactive elements
   var e = window.event;
-  if (e && e.target && (e.target.closest('button,a,select,input,textarea,form'))) return;
-  if (_tdSelected === card) { _deselectTodo(); return; }
-  _deselectTodo();
+  if (e && e.target && e.target.closest('button,a,select,input,textarea,form')) return;
+  var dc = document.getElementById('todo-detail-content');
+  var de = document.getElementById('todo-detail-empty');
+  if (_tdSelected === card) {
+    card.classList.remove('td-selected');
+    _tdSelected = null;
+    dc.innerHTML = '';
+    de.style.display = '';
+    return;
+  }
+  if (_tdSelected) _tdSelected.classList.remove('td-selected');
   _tdSelected = card;
   card.classList.add('td-selected');
-  var ph = document.createElement('div');
-  ph.className = 'todo-placeholder';
-  card.parentNode.insertBefore(ph, card);
-  _tdPlaceholder = ph;
-  var dc = document.getElementById('todo-detail-content');
-  var de = document.getElementById('todo-detail-empty');
-  de.style.display = 'none';
-  dc.appendChild(card);
-}
-function _deselectTodo() {
-  if (!_tdSelected) return;
-  var dc = document.getElementById('todo-detail-content');
-  var de = document.getElementById('todo-detail-empty');
-  if (_tdPlaceholder && _tdPlaceholder.parentNode) {
-    _tdPlaceholder.parentNode.insertBefore(_tdSelected, _tdPlaceholder);
-    _tdPlaceholder.remove();
-  }
-  _tdSelected.classList.remove('td-selected');
-  _tdSelected = null;
-  _tdPlaceholder = null;
+  // Clone card into detail panel (all forms work since they POST by action URL)
+  var clone = card.cloneNode(true);
+  clone.classList.remove('td-selected');
+  clone.removeAttribute('onclick');
+  // Ensure sections visible in detail clone
+  clone.querySelectorAll('.sig-ctx-box').forEach(function(el){ el.style.removeProperty('display'); });
   dc.innerHTML = '';
-  de.style.display = '';
+  dc.appendChild(clone);
+  de.style.display = 'none';
 }
 document.addEventListener('keydown', function(e) {
-  if (e.key === 'Escape' && _tdSelected) _deselectTodo();
+  if (e.key === 'Escape' && _tdSelected) {
+    _tdSelected.classList.remove('td-selected');
+    _tdSelected = null;
+    document.getElementById('todo-detail-content').innerHTML = '';
+    document.getElementById('todo-detail-empty').style.display = '';
+  }
 });
 
 // Dropdown open/close
@@ -807,10 +808,7 @@ function applyDropdownFilter() {
     }
   }
 
-  // Also include any card moved to detail panel
-  var allCards = Array.from(document.querySelectorAll('.todo-list-panel .todo-card'));
-  if (_tdSelected) allCards.push(_tdSelected);
-  allCards.forEach(card => {
+  document.querySelectorAll('.todo-list-panel .todo-card').forEach(card => {
     const isDone   = card.dataset.done === '1';
     const deadline = card.dataset.deadline ? new Date(card.dataset.deadline) : null;
     const cat      = card.dataset.cat || '';
@@ -829,12 +827,15 @@ function applyDropdownFilter() {
     }
     const catOk  = catFilters.length === 0 || catFilters.includes(cat);
     const prioOk = prioFilters.length === 0 || prioFilters.includes(prio);
-    // For detail panel card: if filtered out, deselect and move back
-    if (_tdSelected && card === _tdSelected) {
-      if (!(statusOk && catOk && prioOk)) _deselectTodo();
-      return;
+    const visible = statusOk && catOk && prioOk;
+    card.style.display = visible ? '' : 'none';
+    // If selected card is hidden by filter, clear detail panel
+    if (!visible && _tdSelected === card) {
+      card.classList.remove('td-selected');
+      _tdSelected = null;
+      document.getElementById('todo-detail-content').innerHTML = '';
+      document.getElementById('todo-detail-empty').style.display = '';
     }
-    card.style.display = (statusOk && catOk && prioOk) ? '' : 'none';
   });
 
   document.querySelectorAll('.todo-list-panel .section-lbl').forEach(lbl => {
@@ -842,8 +843,7 @@ function applyDropdownFilter() {
     let anyVisible = false;
     while (sib && !sib.classList.contains('section-lbl')) {
       if (sib.classList.contains('todo-card') && sib.style.display !== 'none') anyVisible = true;
-      if (sib.classList.contains('todo-placeholder')) anyVisible = true;
-      sib = sib.nextElementSibling;
+        sib = sib.nextElementSibling;
     }
     lbl.style.display = anyVisible ? '' : 'none';
   });
