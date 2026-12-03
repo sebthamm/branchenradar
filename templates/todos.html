@@ -3,11 +3,14 @@
 {% block head %}
 <style>
   /* Master-detail layout – wie Signale Dashboard */
-  .todos-layout { display:flex; height:calc(100vh - 60px); overflow:hidden; border-left:1px solid var(--border); border-right:1px solid var(--border); }
-  .todo-list-panel { width:50%; border-right:1px solid var(--border); display:flex; flex-direction:column; min-width:0; }
+  .todos-layout { display:flex; height:calc(100vh - 60px); overflow:hidden; }
+  .todo-list-panel { width:50%; box-shadow:1px 0 0 var(--border); display:flex; flex-direction:column; min-width:0; }
   .todo-list-panel-header { padding:20px 20px 0; flex-shrink:0; }
-  .todo-list-panel-scroll { flex:1; overflow-y:auto; padding:0; }
-  .todo-detail-panel { flex:1; overflow-y:auto; padding:0; min-width:0; background:var(--bg); }
+  .todo-list-panel-scroll { flex:1; overflow-y:auto; padding:0; scrollbar-width:thin; scrollbar-color:var(--border) transparent; }
+  .todo-list-panel-scroll::-webkit-scrollbar { width:4px; }
+  .todo-list-panel-scroll::-webkit-scrollbar-thumb { background:var(--border); border-radius:2px; }
+  .todo-list-panel-scroll::-webkit-scrollbar-track { background:transparent; }
+  .todo-detail-panel { flex:1; overflow-y:auto; min-width:0; background:var(--bg); }
   .todo-detail-empty { display:flex; flex-direction:column; align-items:center; justify-content:center; height:100%; min-height:300px; gap:10px; color:var(--faint); font-size:13px; text-align:center; padding:60px 20px; }
   .todo-detail-empty svg { opacity:.25; }
   /* List panel: Karten ohne Rahmen, nur border-bottom – wie Signal-Liste */
@@ -29,12 +32,14 @@
   .todo-list-panel .assignee-list { display:none !important; }
   .todo-list-panel .snooze-wrap { display:none !important; }
   .todo-list-panel .comment-notif { display:none !important; }
-  /* Detail panel */
+  /* Detail panel: Karte als transparenter Container, kein extra Rahmen */
   #todo-detail-content { padding:28px 32px 60px; }
-  #todo-detail-content .todo-card { cursor:default; border-radius:var(--radius) !important; border:1px solid var(--border) !important; box-shadow:none; margin-bottom:0; }
-  #todo-detail-content .todo-actions { display:flex !important; }
+  #todo-detail-content .todo-card { cursor:default; border-radius:0 !important; border:none !important; background:transparent !important; box-shadow:none !important; padding:0 !important; margin-bottom:0; gap:16px; }
+  #todo-detail-content .todo-actions { display:flex !important; flex-direction:column; gap:6px; }
   #todo-detail-content .ack-todo-btn { display:inline-flex !important; }
   #todo-detail-content .snooze-menu { position:fixed; }
+  #todo-detail-content .sig-ctx-box { width:100%; box-sizing:border-box; }
+  #todo-detail-content .sig-update-panel { width:100%; box-sizing:border-box; }
   .page-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 16px; gap: 12px; flex-wrap: wrap; }
   .page-title { font-family: 'Lora', Georgia, serif; font-size: 22px; font-weight: normal; letter-spacing: -.01em; }
   @media (max-width: 760px) {
