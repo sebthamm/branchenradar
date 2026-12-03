@@ -528,7 +528,8 @@
   /* Zwei-Spalten-Layout (Desktop) */
   @media (min-width: 761px) {
     .dashboard-layout { display: flex; max-width: 1200px; margin: 0 auto; min-height: calc(100vh - 220px); border-left: 1px solid var(--border); border-right: 1px solid var(--border); }
-    .signal-list { width: 40%; border-right: 1px solid var(--border); overflow-y: auto; }
+    .signal-list { width: 50%; border-right: 1px solid var(--border); overflow-y: auto; }
+    .signal-list .grid { grid-template-columns: 1fr; }
     .detail-panel { flex: 1; overflow-y: auto; background: var(--bg); }
     .main { padding: 0; }
     /* Karten in der Liste: vereinfachte Listenansicht */
