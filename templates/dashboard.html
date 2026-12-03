@@ -1136,7 +1136,7 @@ function toggleCardActions(btn) {
     var menuW = 170;
     var rightEdge = window.innerWidth - r.right;
     var leftPos   = r.right - menuW;
-    menu.style.top  = (r.bottom + window.scrollY + 4) + 'px';
+    menu.style.top  = (r.bottom + 4) + 'px';
     if (leftPos >= 8) {
       menu.style.left  = 'auto';
       menu.style.right = Math.max(0, rightEdge) + 'px';
@@ -1212,16 +1212,14 @@ function selectCard(card) {
   var eyebrow = (card.querySelector('.card-eyebrow') || {}).textContent || '';
   var title   = (card.querySelector('.card-title')   || {}).textContent || '';
   var prio    = card.dataset.prio || 'sollte';
-  var prioBadge = card.querySelector('.prio-badge');
-  var prioText = prioBadge ? prioBadge.textContent.trim().split(' ')[0] : prio;
   var prioMap = {muss:'Muss', sollte:'Soll', kann:'Kann'};
-  prioText = prioMap[prio] || prio;
+  var prioText = prioMap[prio] || prio;
 
   var summaryEl = card.querySelector('.card-summary');
   var summaryHtml = summaryEl ? summaryEl.innerHTML : '';
 
-  var detailEl = card.querySelector('.card-detail-text');
-  var detailHtml = detailEl ? detailEl.innerHTML : '';
+  var detailEl = card.querySelector('.card-detail p');
+  var detailHtml = detailEl ? detailEl.outerHTML : '';
 
   var nextEl = card.querySelector('.card-action-link');
   var nextText = nextEl ? nextEl.textContent.replace(/→\s*$/, '').trim() : '';
@@ -1230,27 +1228,48 @@ function selectCard(card) {
   var dateText = dateEl ? dateEl.textContent.trim() : '';
 
   var sigId = card.dataset.sigId;
+  var varianten = card.dataset.varianten || null;
 
-  // Build sources HTML from card's src-chips
-  var srcWrap = card.querySelector('.card-sources');
-  var srcHtml = srcWrap ? srcWrap.innerHTML : '';
+  // Extended info ("Mehr dazu")
+  var extWrap = card.querySelector('.extended-wrap');
+  var extBody = extWrap ? extWrap.querySelector('.extended-body') : null;
+  var extLoaded = extBody && extBody.classList.contains('open');
+  var extHtml = extLoaded ? extBody.innerHTML : '';
+
+  // History popover content
+  var histInner = card.querySelector('.history-popover-inner');
+  var histHtml = histInner ? histInner.innerHTML : '';
+
+  // Sources (src-chips in card-detail)
+  var srcChips = card.querySelector('.card-detail .src-chips');
+  var srcHtml = srcChips ? srcChips.outerHTML : '';
 
   // Meta items
   var metaItems = [];
   if (dateText) metaItems.push(dateText);
-  var metaEls = ['card-meta-hzpunkt','card-meta-ezstand','card-meta-aufwand'];
-  metaEls.forEach(function(cls) {
+  ['card-meta-aufwand','card-meta-hzpunkt','card-meta-ezstand'].forEach(function(cls) {
     var el = card.querySelector('.' + cls);
-    if (el) metaItems.push(el.textContent.trim());
+    if (el) { var t = el.textContent.trim(); if (t && t !== '·') metaItems.push(t); }
   });
 
-  var prioClass = prio;
-
   var html = '<div class="detail-panel-content">';
+
+  // Header: eyebrow + title + prio badge + Multifunktionsbutton
   html += '<div class="dp-eyebrow">' + _esc(eyebrow) + '</div>';
   html += '<div style="display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin-bottom:14px">';
   html += '<div class="dp-title">' + _esc(title) + '</div>';
-  html += '<span class="prio-badge ' + prioClass + '" style="flex-shrink:0;margin-top:4px">' + _esc(prioText) + '</span>';
+  html += '<div style="display:flex;align-items:center;gap:8px;flex-shrink:0;margin-top:4px">';
+  html += '<span class="prio-badge ' + prio + '">' + _esc(prioText) + '</span>';
+  // Multifunktionsbutton — gleiche Klasse wie Karte, ruft toggleCardActions mit geklontem Kontext auf
+  html += '<div class="card-actions-btn dp-actions-btn" data-sig-id="' + _esc(sigId) + '" onclick="event.stopPropagation();_dpToggleActions(this)" title="Aktionen">';
+  html += '<svg width="12" height="12" viewBox="0 0 12 12" fill="currentColor" style="display:block"><circle cx="6" cy="1.5" r="1.3"/><circle cx="6" cy="6" r="1.3"/><circle cx="6" cy="10.5" r="1.3"/></svg>';
+  // Aktionsmenü-Inhalt aus dem Card-DOM kopieren
+  var cardActionsMenu = card.querySelector('.card-actions-menu');
+  if (cardActionsMenu) {
+    html += cardActionsMenu.outerHTML;
+  }
+  html += '</div>';
+  html += '</div>';
   html += '</div>';
 
   if (metaItems.length) {
@@ -1263,23 +1282,68 @@ function selectCard(card) {
   if (detailHtml) {
     html += '<div class="dp-body">' + detailHtml + '</div>';
   }
+
+  // Extended info ("Mehr dazu")
+  html += '<div class="extended-wrap dp-extended-wrap" data-sig-id="' + _esc(sigId) + '" style="margin-bottom:16px">';
+  if (extLoaded) {
+    html += '<div class="extended-body open">' + extHtml + '</div>';
+  } else {
+    html += '<div class="extended-body"></div>';
+    html += '<button class="extended-btn" onclick="event.stopPropagation();loadExtended(this)">Mehr dazu →</button>';
+  }
+  html += '</div>';
+
   if (nextText) {
     html += '<div class="dp-next"><div class="dp-next-lbl">Nächster Schritt</div><div class="dp-next-txt">' + _esc(nextText) + '</div></div>';
   }
-  if (srcHtml) {
-    html += '<div class="dp-section-lbl">Quellen</div><div class="card-sources" style="margin-bottom:16px">' + srcHtml + '</div>';
+
+  // Historie
+  if (histHtml) {
+    html += '<div class="dp-section-lbl" style="margin-top:18px;margin-bottom:8px">Historie</div>';
+    html += '<div style="background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:12px 16px;margin-bottom:16px;display:flex;flex-direction:column;gap:6px;">' + histHtml + '</div>';
   }
 
-  html += '<div class="dp-actions">';
-  html += '</div>';
+  // Quellen
+  if (srcHtml) {
+    html += '<div class="dp-section-lbl">Quellen</div><div style="margin-bottom:16px">' + srcHtml + '</div>';
+  }
+
   html += '</div>';
 
   content.innerHTML = html;
   if (empty) empty.style.display = 'none';
   content.style.display = 'block';
 
-  // Scroll panel to top
   panel.scrollTop = 0;
+}
+
+// Multifunktionsbutton im Detail-Panel: gleiche Logik wie toggleCardActions
+function _dpToggleActions(btn) {
+  var menu = btn.querySelector('.card-actions-menu');
+  var isOpen = menu && menu.classList.contains('open');
+  _closeAllCardMenus();
+  if (!isOpen && menu) {
+    menu._origBtn = btn;
+    menu._card = btn.closest('[data-sig-id]');
+    document.body.appendChild(menu);
+    var r = btn.getBoundingClientRect();
+    var menuW = 170;
+    var rightEdge = window.innerWidth - r.right;
+    var leftPos = r.right - menuW;
+    menu.style.top = (r.bottom + 4) + 'px';
+    if (leftPos >= 8) {
+      menu.style.left = 'auto';
+      menu.style.right = Math.max(0, rightEdge) + 'px';
+    } else {
+      menu.style.right = 'auto';
+      menu.style.left = Math.max(8, r.left) + 'px';
+    }
+    if (r.bottom + 4 + 80 > window.innerHeight) {
+      menu.style.top = Math.max(8, r.top - 80 - 4) + 'px';
+    }
+    menu.classList.add('open');
+    btn.classList.add('open');
+  }
 }
 
 function _esc(s) {
