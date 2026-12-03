@@ -2,7 +2,6 @@
 {% block title %}Praxis-Radar — Übersicht{% endblock %}
 
 {% block head %}
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lora:wght@400;600&display=swap">
 <style>
   /* Legend bar right-side controls */
   .search-toggle { margin-left: auto; display: flex; align-items: center; gap: 6px; }
@@ -489,6 +488,95 @@
   .history-label { font-size:10px; font-weight:700; text-transform:uppercase; letter-spacing:.06em; color:var(--muted); white-space:nowrap; min-width:72px; }
   .history-val { font-size:11px; color:var(--text); }
   .history-btn.open + .history-popover, .history-popover.open { display:block; }
+
+  /* ── Master-Detail Redesign ─────────────────────────────────── */
+
+  /* Greeting: flex row auf Desktop, gestapelt auf Mobile */
+  .greeting-inner { display: flex; align-items: center; justify-content: space-between; gap: 28px; max-width: 1200px; margin: 0 auto; }
+  .greeting-left { flex: 1; min-width: 0; }
+
+  /* Radar-im-Überblick Block (neben der Begrüßung auf Desktop, darunter auf Mobile) */
+  .greeting-overview { flex-shrink: 0; background: #1d3d28; border-radius: 14px; padding: 18px 20px 14px; min-width: 260px; }
+  .overview-label { font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: .1em; color: rgba(255,255,255,.5); margin-bottom: 12px; }
+  .greeting-overview .prio-circles { gap: 0; }
+  .greeting-overview .prio-circle-item { padding: 5px 12px; border-radius: 8px; }
+  .greeting-overview .prio-circle-item:hover { background: rgba(255,255,255,.08); }
+  .greeting-overview .prio-ring { border-color: rgba(255,255,255,.25); color: rgba(255,255,255,.8); width: 38px; height: 38px; }
+  .greeting-overview .prio-circle-item.muss  .prio-ring { border-color: #e06060; color: #e06060; }
+  .greeting-overview .prio-circle-item.sollte .prio-ring { border-color: var(--s-announced); color: var(--s-announced); }
+  .greeting-overview .prio-circle-item.kann  .prio-ring { border-color: #5aad7a; color: #5aad7a; }
+  .greeting-overview .prio-circle-label { color: rgba(255,255,255,.65); }
+  .greeting-overview .prio-circles-sep { background: rgba(255,255,255,.15); }
+  .overview-status { font-size: 12px; color: rgba(255,255,255,.5); margin-top: 10px; padding-top: 8px; border-top: 1px solid rgba(255,255,255,.12); }
+  .overview-updated { display: inline-flex; align-items: center; gap: 5px; font-size: 11px; color: rgba(255,255,255,.45); float: right; margin-top: -2px; }
+  .overview-dot { width: 7px; height: 7px; border-radius: 50%; background: #5aad7a; }
+
+  /* Signals-Abschnittsheader (über der Liste, Desktop) */
+  .signals-section-hdr { display: none; }
+  @media (min-width: 761px) {
+    .signals-section-hdr { display: flex; align-items: center; gap: 12px; max-width: 1200px; margin: 0 auto; padding: 18px 0 14px; border-bottom: 1px solid var(--border); }
+    .signals-section-title { font-family: Georgia, "Times New Roman", serif; font-size: 20px; font-weight: normal; color: var(--text); flex: 1; }
+    .toolbar-search-wrap { position: relative; display: flex; align-items: center; }
+    .toolbar-search-wrap svg { position: absolute; left: 9px; color: var(--faint); pointer-events: none; }
+    .toolbar-search-input { border: 1px solid var(--border); border-radius: 7px; background: var(--bg); color: var(--text); font-size: 13px; padding: 7px 10px 7px 30px; outline: none; width: 190px; font-family: inherit; transition: border-color .15s; }
+    .toolbar-search-input:focus { border-color: var(--navy); }
+    .toolbar-search-input::placeholder { color: var(--faint); }
+  }
+
+  /* Zwei-Spalten-Layout (Desktop) */
+  @media (min-width: 761px) {
+    .dashboard-layout { display: flex; max-width: 1200px; margin: 0 auto; min-height: calc(100vh - 220px); border-left: 1px solid var(--border); border-right: 1px solid var(--border); }
+    .signal-list { width: 40%; border-right: 1px solid var(--border); overflow-y: auto; }
+    .detail-panel { flex: 1; overflow-y: auto; background: var(--bg); }
+    .main { padding: 0; }
+    /* Karten in der Liste: vereinfachte Listenansicht */
+    .signal-list .card { border-radius: 0 !important; border: none !important; border-bottom: 1px solid var(--border) !important; box-shadow: none !important; transform: none !important; position: relative; }
+    .signal-list .card:hover { box-shadow: none !important; transform: none !important; background: var(--surface2); }
+    .signal-list .card.list-selected { background: var(--surface2); }
+    .signal-list .card.list-selected::after { content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 3px; background: var(--navy); }
+    .signal-list .card-body { padding: 13px 16px 11px; }
+    .signal-list .card-summary { display: none !important; }
+    .signal-list .card-detail { display: none !important; }
+    .signal-list .card-action-link { display: none !important; }
+    .signal-list .card-foot { display: none !important; }
+    .signal-list .card-meta-aufwand, .signal-list .card-meta-hzpunkt, .signal-list .card-meta-ezstand { display: none !important; }
+    .signal-list .card-title { font-size: 14px; line-height: 1.4; margin-bottom: 0; }
+    .signal-list .prio-badge { font-size: 9px; padding: 2px 7px; min-width: 40px; }
+    .signal-list .prio-drop-arrow, .signal-list .history-btn, .signal-list .prio-reset-wrap, .signal-list .extended-wrap { display: none !important; }
+    /* Legend-Bar auf Desktop: nur Steuerelemente, keine Kreise */
+    .legend-row-counts { display: none !important; }
+    .legend-inner { justify-content: flex-end; }
+    .legend-bar { border-top: none; }
+  }
+
+  /* Detail-Panel Inhalt */
+  .detail-panel-empty { display: flex; flex-direction: column; align-items: center; justify-content: center; height: 100%; min-height: 300px; gap: 10px; color: var(--faint); font-size: 13px; text-align: center; padding: 60px 20px; }
+  .detail-panel-content { padding: 28px 32px 60px; }
+  .dp-eyebrow { font-size: 10px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: var(--faint); margin-bottom: 8px; }
+  .dp-title { font-family: Georgia, "Times New Roman", serif; font-size: 22px; font-weight: normal; line-height: 1.35; color: var(--text); margin-bottom: 12px; text-wrap: balance; }
+  .dp-meta { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin-bottom: 18px; padding-bottom: 18px; border-bottom: 1px solid var(--border); font-size: 12px; color: var(--faint); }
+  .dp-summary { font-size: 14px; color: var(--muted); line-height: 1.65; margin-bottom: 14px; }
+  .dp-body { font-size: 13px; color: var(--muted); line-height: 1.65; margin-bottom: 14px; white-space: pre-wrap; }
+  .dp-next { background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: 14px 18px; margin-bottom: 20px; }
+  .dp-next-lbl { font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: .07em; color: var(--faint); margin-bottom: 5px; }
+  .dp-next-txt { font-size: 14px; color: var(--text); font-weight: 500; line-height: 1.4; }
+  .dp-section-lbl { font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: .07em; color: var(--faint); margin-bottom: 8px; }
+  .dp-actions { display: flex; gap: 10px; align-items: center; padding-top: 18px; border-top: 1px solid var(--border); margin-top: 20px; }
+  .dp-todo-btn { background: var(--navy); color: #fff; border: none; border-radius: 6px; padding: 9px 18px; font-size: 13px; font-weight: 600; cursor: pointer; font-family: inherit; }
+  .dp-todo-btn:hover { opacity: .88; }
+  .dp-hide-btn { background: none; border: 1px solid var(--border); border-radius: 6px; padding: 8px 14px; font-size: 12px; color: var(--muted); cursor: pointer; font-family: inherit; }
+  .dp-hide-btn:hover { border-color: var(--s-action); color: var(--s-action); }
+
+  /* Mobile: Overview-Block als voller Card unter Greeting */
+  @media (max-width: 760px) {
+    .greeting-inner { flex-direction: column; gap: 14px; }
+    .greeting-overview { min-width: 0; border-radius: 10px; }
+    .greeting-overview .prio-circle-item { flex: 1; justify-content: center; }
+    .greeting-overview .prio-circles-sep { display: none; }
+    .detail-panel { display: none; }
+    .signal-list { width: 100%; border-right: none; }
+    .dashboard-layout { max-width: 100%; }
+  }
 </style>
 
 <!-- Tutorial Overlay -->
@@ -536,17 +624,14 @@
 {# Greeting Strip #}
 <div class="greeting-strip">
   <div class="greeting-inner">
-    <div class="greeting-label" id="greeting-label"></div>
-    <h1 class="greeting-name" id="greeting-name">Willkommen.</h1>
-    <p class="greeting-status" id="greeting-status"></p>
-  </div>
-</div>
-
-{# Legend bar with counts + search icon #}
-<div class="legend-bar">
-  <div class="legend-inner">
-    <div class="legend-row-counts">
-      <div class="prio-circles">
+    <div class="greeting-left">
+      <div class="greeting-label" id="greeting-label"></div>
+      <h1 class="greeting-name" id="greeting-name">Willkommen.</h1>
+      <p class="greeting-status" id="greeting-status"></p>
+    </div>
+    <div class="greeting-overview">
+      <div class="overview-label">Radar im Überblick</div>
+      <div class="prio-circles" id="greeting-prio-circles">
         <div class="prio-circle-item muss" id="legend-muss" onclick="togglePrio('muss')" title="Nur Muss-Signale anzeigen">
           <div class="prio-ring"><span id="count-muss">{{ prio_counts.muss }}</span></div>
           <span class="prio-circle-label">Muss</span>
@@ -562,6 +647,15 @@
           <span class="prio-circle-label">Kann</span>
         </div>
       </div>
+      <div class="overview-status" id="overview-status"></div>
+    </div>
+  </div>
+</div>
+
+{# Legend bar with counts + search icon #}
+<div class="legend-bar">
+  <div class="legend-inner">
+    <div class="legend-row-counts">
       <button class="info-btn" onclick="document.getElementById('prio-info').classList.add('open')" title="Hinweis zur Einstufung">ⓘ</button>
     </div>
     <div class="legend-row-controls">
@@ -656,6 +750,41 @@
 </div>
 {% endif %}
 
+<div class="signals-section-hdr" id="signals-section-header-desktop">
+  <span class="signals-section-title">Signale</span>
+  <div class="toolbar-search-wrap">
+    <svg width="14" height="14" viewBox="0 0 16 16" fill="none" style="position:absolute;left:9px;pointer-events:none;color:var(--faint)"><circle cx="6.5" cy="6.5" r="5" stroke="currentColor" stroke-width="1.5"/><line x1="10.5" y1="10.5" x2="14" y2="14" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+    <input type="text" class="toolbar-search-input" id="toolbar-search-input" placeholder="Signale suchen…" oninput="doSearch(this.value)" autocomplete="off">
+  </div>
+
+  {# Filter (Desktop Toolbar) #}
+  <div class="ctrl-wrap" id="toolbar-filter-wrap">
+    <button class="ctrl-btn" id="toolbar-filter-btn" onclick="toggleFilterDropdown(event,'toolbar-filter-wrap','toolbar-filter-btn','toolbar-filter-dropdown')">
+      <svg width="13" height="13" viewBox="0 0 13 13" fill="none"><path d="M1 2.5h11M3 6.5h7M5 10.5h3" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg>
+      Filter
+      <span class="ctrl-badge" id="toolbar-filter-badge" style="display:none">0</span>
+      <span class="ctrl-chevron">▼</span>
+    </button>
+    <div class="ctrl-dropdown" id="toolbar-filter-dropdown"></div>
+  </div>
+
+  {# Sortierung (Desktop Toolbar) #}
+  <div class="ctrl-wrap" id="toolbar-sort-wrap">
+    <button class="ctrl-btn" id="toolbar-sort-btn" onclick="toggleSortDropdown(event)">
+      <svg width="13" height="13" viewBox="0 0 13 13" fill="none"><path d="M1 2.5h8M1 6.5h5.5M1 10.5h3" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/><path d="M10.5 3v7M10.5 10l-1.5-1.5M10.5 10l1.5-1.5" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      Sortierung
+      <span class="ctrl-chevron">▼</span>
+    </button>
+    <div class="ctrl-dropdown" id="toolbar-sort-dropdown">
+      <button class="sort-option active" data-val="prio" onclick="selectSort(this)">Priorität</button>
+      <button class="sort-option" data-val="date-desc" onclick="selectSort(this)">Datum (neueste zuerst)</button>
+      <button class="sort-option" data-val="date-asc" onclick="selectSort(this)">Datum (älteste zuerst)</button>
+      <button class="sort-option" data-val="todo-first" onclick="selectSort(this)">Aufgaben zuerst</button>
+    </div>
+  </div>
+  <span class="result-count" id="toolbar-result-count" style="margin-left:4px"></span>
+</div>
+
 <main class="main">
 
   {% set prio_labels_map = {'muss': 'Muss', 'sollte': 'Soll', 'kann': 'Kann'} %}
@@ -664,6 +793,8 @@
       (signals | selectattr('priority', 'equalto', 'sollte') | list) +
       (signals | selectattr('priority', 'equalto', 'kann')   | list) %}
 
+<div class="dashboard-layout">
+<div class="signal-list" id="signal-list">
   <div class="grid" id="card-grid">
   {% for s in ordered_signals %}
   {% set prio = s.get('priority', 'sollte') %}
@@ -839,6 +970,19 @@
     {% endif %}
   </div>
   {% endif %}
+
+</div>{# /signal-list #}
+
+{# Detail-Panel (Desktop) #}
+<div class="detail-panel" id="detail-panel">
+  <div class="detail-panel-empty" id="detail-panel-empty">
+    <svg width="40" height="40" viewBox="0 0 40 40" fill="none"><rect x="6" y="8" width="28" height="24" rx="3" stroke="currentColor" stroke-width="1.5"/><line x1="12" y1="15" x2="28" y2="15" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/><line x1="12" y1="20" x2="22" y2="20" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/><line x1="12" y1="25" x2="19" y2="25" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/></svg>
+    <span>Signal auswählen</span>
+  </div>
+  <div class="detail-panel-content" id="detail-panel-content" style="display:none"></div>
+</div>
+
+</div>{# /dashboard-layout #}
 
 {# Rechtlicher Hinweis zur Prioritätseinstufung #}
 <div class="info-popup" id="prio-info" onclick="if(event.target===this)this.classList.remove('open')">
@@ -1041,7 +1185,101 @@ function loadExtended(btn) {
     .catch(function(){ btn.textContent = 'Fehler – erneut versuchen'; btn.classList.remove('loading'); btn.disabled = false; });
 }
 function toggleCard(card) {
-  if (card.querySelector('.card-detail')) card.classList.toggle('open');
+  // Desktop: Master-Detail; Mobile: expand in-place
+  if (window.innerWidth > 760) {
+    selectCard(card);
+  } else {
+    if (card.querySelector('.card-detail')) card.classList.toggle('open');
+  }
+}
+
+function selectCard(card) {
+  // Deselect all, select this
+  document.querySelectorAll('.card.list-selected').forEach(function(c) { c.classList.remove('list-selected'); });
+  card.classList.add('list-selected');
+
+  var panel = document.getElementById('detail-panel');
+  var empty = document.getElementById('detail-panel-empty');
+  var content = document.getElementById('detail-panel-content');
+  if (!panel || !content) return;
+
+  // Extract data from card DOM
+  var eyebrow = (card.querySelector('.card-eyebrow') || {}).textContent || '';
+  var title   = (card.querySelector('.card-title')   || {}).textContent || '';
+  var prio    = card.dataset.prio || 'sollte';
+  var prioBadge = card.querySelector('.prio-badge');
+  var prioText = prioBadge ? prioBadge.textContent.trim().split(' ')[0] : prio;
+  var prioMap = {muss:'Muss', sollte:'Soll', kann:'Kann'};
+  prioText = prioMap[prio] || prio;
+
+  var summaryEl = card.querySelector('.card-summary');
+  var summaryHtml = summaryEl ? summaryEl.innerHTML : '';
+
+  var detailEl = card.querySelector('.card-detail-text');
+  var detailHtml = detailEl ? detailEl.innerHTML : '';
+
+  var nextEl = card.querySelector('.card-action-link');
+  var nextText = nextEl ? nextEl.textContent.replace(/→\s*$/, '').trim() : '';
+
+  var dateEl = card.querySelector('.card-date');
+  var dateText = dateEl ? dateEl.textContent.trim() : '';
+
+  var sigId = card.dataset.sigId;
+
+  // Build sources HTML from card's src-chips
+  var srcWrap = card.querySelector('.card-sources');
+  var srcHtml = srcWrap ? srcWrap.innerHTML : '';
+
+  // Meta items
+  var metaItems = [];
+  if (dateText) metaItems.push(dateText);
+  var metaEls = ['card-meta-hzpunkt','card-meta-ezstand','card-meta-aufwand'];
+  metaEls.forEach(function(cls) {
+    var el = card.querySelector('.' + cls);
+    if (el) metaItems.push(el.textContent.trim());
+  });
+
+  var prioClass = prio;
+
+  var html = '<div class="detail-panel-content">';
+  html += '<div class="dp-eyebrow">' + _esc(eyebrow) + '</div>';
+  html += '<div style="display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin-bottom:14px">';
+  html += '<div class="dp-title">' + _esc(title) + '</div>';
+  html += '<span class="prio-badge ' + prioClass + '" style="flex-shrink:0;margin-top:4px">' + _esc(prioText) + '</span>';
+  html += '</div>';
+
+  if (metaItems.length) {
+    html += '<div class="dp-meta">' + metaItems.map(function(m){ return '<span>' + _esc(m) + '</span>'; }).join('<span style="opacity:.3">·</span>') + '</div>';
+  }
+
+  if (summaryHtml) {
+    html += '<div class="dp-summary">' + summaryHtml + '</div>';
+  }
+  if (detailHtml) {
+    html += '<div class="dp-body">' + detailHtml + '</div>';
+  }
+  if (nextText) {
+    html += '<div class="dp-next"><div class="dp-next-lbl">Nächster Schritt</div><div class="dp-next-txt">' + _esc(nextText) + '</div></div>';
+  }
+  if (srcHtml) {
+    html += '<div class="dp-section-lbl">Quellen</div><div class="card-sources" style="margin-bottom:16px">' + srcHtml + '</div>';
+  }
+
+  html += '<div class="dp-actions">';
+  html += '<button class="dp-todo-btn" onclick="openTodoModal(\'' + _esc(sigId) + '\',\'' + _esc(title.replace(/'/g,"\\'")) + '\',window.location.href,null)">Aufgabe anlegen</button>';
+  html += '</div>';
+  html += '</div>';
+
+  content.innerHTML = html;
+  if (empty) empty.style.display = 'none';
+  content.style.display = 'block';
+
+  // Scroll panel to top
+  panel.scrollTop = 0;
+}
+
+function _esc(s) {
+  return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
 }
 
 // ── Search toggle ─────────────────────────────────────────────

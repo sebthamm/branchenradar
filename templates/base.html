@@ -7,6 +7,7 @@
   <meta name="theme-color" content="#F5F1EA">
   <title>{% block title %}Praxis-Radar{% endblock %}</title>
   <link rel="icon" type="image/svg+xml" href="{{ url_for('static', filename='favicon.svg') }}">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lora:wght@400;600&display=swap">
   <style>
     *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
     :root {
@@ -363,6 +364,7 @@
       </div>
     </div>
     <div class="sa-nav-sep"></div>
+    <a href="{{ url_for('superadmin_feedback') }}" class="sa-nav-item">Feedback</a>
     <div>
       <button class="sa-nav-group-btn" data-group="system" onclick="toggleSaGroup(this)">
         System <span class="chevron">▼</span>
@@ -1027,5 +1029,104 @@ if (document.getElementById('notif-badge')) {
   }, 60000);
 }
 </script>
+
+{% if session.get('role') in ('admin', 'superadmin', 'user') %}
+<!-- Feedback Button -->
+<style>
+  .fb-btn { position:fixed; bottom:24px; right:24px; width:52px; height:52px; border-radius:50%; background:var(--navy); color:#fff; border:none; cursor:pointer; box-shadow:0 4px 16px rgba(0,0,0,.28); display:flex; align-items:center; justify-content:center; z-index:1200; transition:background .15s,transform .1s; }
+  .fb-btn:hover { background:#1a4a30; transform:scale(1.06); }
+  .fb-modal-bd { display:none; position:fixed; inset:0; background:rgba(0,0,0,.45); z-index:1300; align-items:center; justify-content:center; }
+  .fb-modal-bd.open { display:flex; }
+  .fb-modal { background:var(--surface); border:1px solid var(--border); border-radius:var(--radius); box-shadow:0 8px 40px rgba(0,0,0,.25); width:100%; max-width:440px; padding:28px 28px 24px; position:relative; }
+  .fb-modal h2 { font-family:'Lora',Georgia,serif; font-size:18px; font-weight:normal; margin:0 0 6px; }
+  .fb-modal p { font-size:13px; color:var(--muted); margin:0 0 16px; line-height:1.5; }
+  .fb-modal textarea { width:100%; box-sizing:border-box; min-height:100px; padding:10px 12px; background:var(--bg); border:1px solid var(--border); border-radius:var(--radius); font-size:13px; color:var(--text); font-family:inherit; resize:vertical; line-height:1.6; outline:none; }
+  .fb-modal textarea:focus { border-color:var(--navy); }
+  .fb-scr-row { display:flex; align-items:center; gap:10px; margin-top:10px; font-size:12px; color:var(--muted); }
+  .fb-scr-row input[type=checkbox] { accent-color:var(--navy); }
+  .fb-modal-actions { display:flex; gap:8px; margin-top:18px; }
+  .fb-send-btn { background:var(--navy); color:#fff; border:none; border-radius:6px; padding:9px 20px; font-size:13px; font-weight:600; cursor:pointer; font-family:inherit; }
+  .fb-send-btn:disabled { opacity:.5; cursor:default; }
+  .fb-cancel-btn { background:none; border:1px solid var(--border); border-radius:6px; padding:9px 16px; font-size:13px; color:var(--muted); cursor:pointer; font-family:inherit; }
+  .fb-cancel-btn:hover { border-color:var(--text); color:var(--text); }
+  .fb-close { position:absolute; top:14px; right:16px; background:none; border:none; font-size:18px; color:var(--faint); cursor:pointer; }
+  .fb-close:hover { color:var(--text); }
+  .fb-status { font-size:12px; margin-top:8px; color:var(--muted); }
+</style>
+
+<button class="fb-btn" id="fbBtn" title="Feedback geben" aria-label="Feedback geben">
+  <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>
+  </svg>
+</button>
+
+<div class="fb-modal-bd" id="fbModalBd" role="dialog" aria-modal="true" aria-labelledby="fbModalTitle">
+  <div class="fb-modal">
+    <button class="fb-close" id="fbClose" aria-label="Schließen">&times;</button>
+    <h2 id="fbModalTitle">Feedback</h2>
+    <p>Was fällt dir auf? Was fehlt? Was könnte besser sein?</p>
+    <textarea id="fbText" placeholder="Dein Feedback..." rows="4"></textarea>
+    <div class="fb-scr-row">
+      <input type="checkbox" id="fbScr" checked>
+      <label for="fbScr">Screenshot mitsenden (zeigt den aktuellen Seitenstand)</label>
+    </div>
+    <div class="fb-modal-actions">
+      <button class="fb-send-btn" id="fbSend">Absenden</button>
+      <button class="fb-cancel-btn" id="fbCancelBtn">Abbrechen</button>
+    </div>
+    <div class="fb-status" id="fbStatus"></div>
+  </div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+<script>
+(function(){
+  var btn = document.getElementById('fbBtn');
+  var bd  = document.getElementById('fbModalBd');
+  var txt = document.getElementById('fbText');
+  var sta = document.getElementById('fbStatus');
+  var sendBtn = document.getElementById('fbSend');
+  function open() { bd.classList.add('open'); txt.focus(); }
+  function close() { bd.classList.remove('open'); txt.value=''; sta.textContent=''; sendBtn.disabled=false; }
+  btn.addEventListener('click', open);
+  document.getElementById('fbClose').addEventListener('click', close);
+  document.getElementById('fbCancelBtn').addEventListener('click', close);
+  bd.addEventListener('click', function(e){ if (e.target===bd) close(); });
+  document.addEventListener('keydown', function(e){ if (e.key==='Escape') close(); });
+
+  sendBtn.addEventListener('click', function(){
+    var text = txt.value.trim();
+    if (!text) { sta.textContent='Bitte Text eingeben.'; return; }
+    sendBtn.disabled = true;
+    sta.textContent = 'Wird gesendet…';
+    var withScr = document.getElementById('fbScr').checked;
+
+    function doSend(screenshotData) {
+      fetch('/feedback/submit', {
+        method: 'POST',
+        headers: {'Content-Type':'application/json', 'X-CSRFToken': (document.querySelector('meta[name=csrf-token]')||{}).content||''},
+        body: JSON.stringify({ text: text, page: window.location.href, screenshot: screenshotData||'' })
+      }).then(function(r){ return r.json(); }).then(function(d){
+        if (d.ok) { sta.textContent='Danke für dein Feedback!'; setTimeout(close, 1400); }
+        else { sta.textContent='Fehler beim Senden.'; sendBtn.disabled=false; }
+      }).catch(function(){ sta.textContent='Fehler beim Senden.'; sendBtn.disabled=false; });
+    }
+
+    if (withScr && window.html2canvas) {
+      bd.classList.remove('open');
+      setTimeout(function(){
+        html2canvas(document.body, {scale:0.6, useCORS:false, logging:false}).then(function(canvas){
+          bd.classList.add('open');
+          doSend(canvas.toDataURL('image/jpeg', 0.7));
+        }).catch(function(){ bd.classList.add('open'); doSend(''); });
+      }, 200);
+    } else {
+      doSend('');
+    }
+  });
+})();
+</script>
+{% endif %}
+
 </body>
 </html>

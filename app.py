@@ -52,6 +52,7 @@ HIDDEN_SIGNALS_FILE      = os.path.join(DATA_DIR, "hidden_signals.json")
 SIGNAL_FINAL_ARCHIVE_DIR = os.path.join(DATA_DIR, "signal_final_archive")
 AGENT_REPORTS_FILE       = os.path.join(DATA_DIR, "agent_reports.json")
 NOTIFICATIONS_FILE       = os.path.join(DATA_DIR, "notifications.json")
+FEEDBACK_FILE            = os.path.join(DATA_DIR, "feedback.json")
 
 DEFAULT_TODO_CATEGORIES = [
     "Abrechnung & Vergütung",
@@ -386,6 +387,8 @@ def save_entity_hidden(data):
 def load_sections():  return _load(SECTIONS_FILE)
 def load_todos():     return _load(TODOS_FILE)
 def save_todos(d):    _save(TODOS_FILE, d)
+def load_feedback():  return _load(FEEDBACK_FILE)
+def save_feedback(d): _save(FEEDBACK_FILE, d)
 def load_sources():   return _load(SOURCES_FILE)
 def save_sources(d):  _save(SOURCES_FILE, d)
 
@@ -2439,6 +2442,45 @@ def todo_admin_ack(todo_id):
             break
     save_todos(todos)
     return redirect(request.form.get("next") or url_for("todos"))
+
+
+# ── Feedback ──────────────────────────────────────────────────────────────────
+
+@app.route("/feedback/submit", methods=["POST"])
+@role_required("admin", "superadmin", "user")
+def feedback_submit():
+    import uuid as _uuid
+    text = (request.json or {}).get("text", "").strip() if request.is_json else request.form.get("text", "").strip()
+    page = (request.json or {}).get("page", "") if request.is_json else request.form.get("page", "")
+    screenshot = (request.json or {}).get("screenshot", "") if request.is_json else ""
+    if not text:
+        return ({"ok": False, "error": "Kein Text"}, 400) if request.is_json else ("", 400)
+    entry = {
+        "id": str(_uuid.uuid4()),
+        "ts": datetime.now().isoformat(),
+        "user": session.get("username", "?"),
+        "role": session.get("role", "?"),
+        "page": page,
+        "text": text,
+        "screenshot": screenshot,
+    }
+    items = load_feedback()
+    if not isinstance(items, list):
+        items = []
+    items.insert(0, entry)
+    save_feedback(items)
+    if request.is_json:
+        return {"ok": True}
+    return redirect(request.form.get("next") or "/")
+
+
+@app.route("/superadmin/feedback")
+@role_required("superadmin")
+def superadmin_feedback():
+    items = load_feedback()
+    if not isinstance(items, list):
+        items = []
+    return render_template("superadmin_feedback.html", items=items)
 
 
 # ── Settings ──────────────────────────────────────────────────────────────────
