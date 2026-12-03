@@ -2,9 +2,40 @@
 {% block title %}ToDos — Branchenradar{% endblock %}
 {% block head %}
 <style>
-  .main { max-width: 960px; margin: 0 auto; padding: 28px 32px 60px; }
-  .page-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 20px; gap: 12px; flex-wrap: wrap; }
-  .page-title { font-family: 'Lora', Georgia, serif; font-size: 24px; font-weight: normal; letter-spacing: -.01em; }
+  /* Master-detail layout */
+  .todos-layout { display:flex; height:calc(100vh - 60px); overflow:hidden; }
+  .todo-list-panel { width:50%; border-right:1px solid var(--border); display:flex; flex-direction:column; min-width:0; }
+  .todo-list-panel-header { padding:20px 20px 0; flex-shrink:0; }
+  .todo-list-panel-scroll { flex:1; overflow-y:auto; padding:0 20px 32px; }
+  .todo-detail-panel { width:50%; overflow-y:auto; padding:24px 28px; min-width:0; }
+  .todo-detail-empty { display:flex; flex-direction:column; align-items:center; justify-content:center; height:100%; color:var(--faint); font-size:14px; text-align:center; gap:8px; }
+  .todo-detail-empty svg { opacity:.25; }
+  #todo-detail-content .todo-card { cursor:default; margin-bottom:0; }
+  #todo-detail-content .todo-actions { display:flex !important; }
+  #todo-detail-content .snooze-menu { position:fixed; }
+  .todo-list-panel .todo-actions { display:none; }
+  .todo-list-panel .manage-panel { display:none !important; }
+  .todo-list-panel .sig-ctx-box { display:none !important; }
+  .todo-list-panel .sig-update-panel { display:none !important; }
+  .todo-list-panel .ack-todo-btn { display:none; }
+  .todo-card.td-selected { border-color:var(--navy) !important; box-shadow:0 0 0 2px color-mix(in srgb,var(--navy) 20%,transparent); }
+  .todo-placeholder { height:3px; border-radius:4px; background:color-mix(in srgb,var(--navy) 20%,transparent); margin-bottom:8px; }
+  .todo-card { cursor:pointer; }
+  #todo-detail-content .todo-card { cursor:default; }
+  .page-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 16px; gap: 12px; flex-wrap: wrap; }
+  .page-title { font-family: 'Lora', Georgia, serif; font-size: 22px; font-weight: normal; letter-spacing: -.01em; }
+  @media (max-width: 760px) {
+    .todos-layout { display:block; height:auto; overflow:visible; }
+    .todo-list-panel { width:100%; border-right:none; height:auto; padding:14px 14px 0; }
+    .todo-list-panel-header { padding:0; }
+    .todo-list-panel-scroll { overflow-y:visible; padding:0 0 32px; }
+    .todo-list-panel .todo-actions { display:flex !important; }
+    .todo-list-panel .manage-panel { display:block !important; }
+    .todo-list-panel .sig-ctx-box { display:block !important; }
+    .todo-list-panel .sig-update-panel { display:block !important; }
+    .todo-list-panel .ack-todo-btn { display:inline-flex !important; }
+    .todo-detail-panel { display:none !important; }
+  }
 
   /* Filter bar */
   .filter-row { display: flex; gap: 8px; align-items: center; margin-bottom: 20px; flex-wrap: wrap; }
@@ -74,7 +105,6 @@
   .empty { text-align: center; padding: 48px 24px; color: var(--faint); font-size: 14px; }
 
   @media (max-width: 700px) {
-    .main { padding: 14px 14px 60px; }
     .todo-card { padding: 12px 12px; gap: 10px; }
     .todo-actions { flex-direction: column; gap: 4px; }
     .filter-bar { gap: 6px; }
@@ -261,7 +291,9 @@
 {% endmacro %}
 
 {% block content %}
-<div class="main">
+<div class="todos-layout">
+<div class="todo-list-panel">
+<div class="todo-list-panel-header">
   <div class="page-head">
     <div class="page-title">ToDos</div>
     {% if role in ('admin', 'superadmin') %}
@@ -336,6 +368,8 @@
 
   </div>
 
+  </div>{# /todo-list-panel-header #}
+  <div class="todo-list-panel-scroll">
   {% if todos %}
   <div class="todo-list" id="todo-list">
 
@@ -360,7 +394,7 @@
       {% set days_diff = ((t.deadline | string | replace('-','') | int) - (today | replace('-','') | int)) %}
     {% endif %}
     {% if not is_my_info %}
-    <div class="todo-card {% if overdue %}overdue{% endif %}" style="{% if t.status == 'rueckfrage' %}border-left:3px solid #f59e0b{% elif t.status == 'zurueckgegeben' %}border-left:3px solid #ef4444{% elif t_priority == 'hoch' and not overdue %}border-left:3px solid #ef4444{% endif %}" data-done="0" data-cat="{{ t.category }}" data-deadline="{{ t.deadline or '' }}" data-priority="{{ t_priority }}" id="todo-{{ t.id }}">
+    <div class="todo-card {% if overdue %}overdue{% endif %}" style="{% if t.status == 'rueckfrage' %}border-left:3px solid #f59e0b{% elif t.status == 'zurueckgegeben' %}border-left:3px solid #ef4444{% elif t_priority == 'hoch' and not overdue %}border-left:3px solid #ef4444{% endif %}" data-done="0" data-cat="{{ t.category }}" data-deadline="{{ t.deadline or '' }}" data-priority="{{ t_priority }}" id="todo-{{ t.id }}" onclick="selectTodo(this)">
       <div class="todo-check">
         <button type="button" class="check-btn" onclick="openDoneModal('{{ t.id }}')" title="Als erledigt markieren">✓</button>
       </div>
@@ -494,7 +528,7 @@
     {% for t in my_info_todos %}
     {% set sig = sig_map.get(t.signal_id) %}
     {% set acked = (t.get('info_acknowledged_by') or []) | selectattr('user_id', 'equalto', current_user_id) | list %}
-    <div class="todo-card info-card" data-done="0" data-cat="{{ t.category }}" data-deadline="{{ t.deadline or '' }}" id="todo-info-{{ t.id }}">
+    <div class="todo-card info-card" data-done="0" data-cat="{{ t.category }}" data-deadline="{{ t.deadline or '' }}" id="todo-info-{{ t.id }}" onclick="selectTodo(this)">
       <div class="todo-check">
         <form method="post" action="{{ url_for('todo_acknowledge', todo_id=t.id) }}">
           <input type="hidden" name="next" value="{{ request.path }}">
@@ -521,7 +555,7 @@
     {% for t in notif_todos | sort(attribute='done_at', reverse=True) %}
     {% set sig     = sig_map.get(t.signal_id) %}
     {% set done_by = user_map.get(t.done_by) if t.done_by else None %}
-    <div class="todo-card done-notif" data-done="1" data-cat="{{ t.category }}" data-deadline="{{ t.deadline or '' }}">
+    <div class="todo-card done-notif" data-done="1" data-cat="{{ t.category }}" data-deadline="{{ t.deadline or '' }}" onclick="selectTodo(this)">
       <div class="todo-check">
         <form method="post" action="{{ url_for('todo_reopen', todo_id=t.id) }}">
           <button type="submit" class="check-btn" title="Wieder öffnen" style="background:var(--s-active);border-color:var(--s-active);color:#fff">✓</button>
@@ -559,7 +593,7 @@
     {% for t in other_done | sort(attribute='done_at', reverse=True) %}
     {% set sig     = sig_map.get(t.signal_id) %}
     {% set assignee = user_map.get(t.assigned_to) if t.assigned_to else None %}
-    <div class="todo-card done" data-done="1" data-cat="{{ t.category }}" data-deadline="{{ t.deadline or '' }}">
+    <div class="todo-card done" data-done="1" data-cat="{{ t.category }}" data-deadline="{{ t.deadline or '' }}" onclick="selectTodo(this)">
       <div class="todo-check">
         {% if role in ('admin','superadmin') %}
         <form method="post" action="{{ url_for('todo_reopen', todo_id=t.id) }}">
@@ -605,7 +639,18 @@
     </span>
   </div>
   {% endif %}
+  </div>{# /todo-list-panel-scroll #}
+</div>{# /todo-list-panel #}
+
+<div class="todo-detail-panel">
+  <div class="todo-detail-empty" id="todo-detail-empty">
+    <svg width="40" height="40" viewBox="0 0 40 40" fill="none"><rect x="6" y="8" width="28" height="24" rx="3" stroke="currentColor" stroke-width="1.5"/><line x1="12" y1="15" x2="28" y2="15" stroke="currentColor" stroke-width="1.5"/><line x1="12" y1="20" x2="22" y2="20" stroke="currentColor" stroke-width="1.5"/></svg>
+    <span>ToDo auswählen</span>
+  </div>
+  <div id="todo-detail-content"></div>
 </div>
+
+</div>{# /todos-layout #}
 
 {# ── Done-with-comment modal ── #}
 <div class="done-modal-backdrop" id="done-modal" onclick="closeDoneModal(event)">
@@ -646,6 +691,45 @@
 <script>
 const _today = new Date(); _today.setHours(0,0,0,0);
 const _weekEnd = new Date(_today); _weekEnd.setDate(_weekEnd.getDate() + 7);
+
+// Master-detail
+var _tdSelected = null;
+var _tdPlaceholder = null;
+function selectTodo(card) {
+  if (window.innerWidth <= 760) return;
+  // Don't trigger when clicking interactive elements
+  var e = window.event;
+  if (e && e.target && (e.target.closest('button,a,select,input,textarea,form'))) return;
+  if (_tdSelected === card) { _deselectTodo(); return; }
+  _deselectTodo();
+  _tdSelected = card;
+  card.classList.add('td-selected');
+  var ph = document.createElement('div');
+  ph.className = 'todo-placeholder';
+  card.parentNode.insertBefore(ph, card);
+  _tdPlaceholder = ph;
+  var dc = document.getElementById('todo-detail-content');
+  var de = document.getElementById('todo-detail-empty');
+  de.style.display = 'none';
+  dc.appendChild(card);
+}
+function _deselectTodo() {
+  if (!_tdSelected) return;
+  var dc = document.getElementById('todo-detail-content');
+  var de = document.getElementById('todo-detail-empty');
+  if (_tdPlaceholder && _tdPlaceholder.parentNode) {
+    _tdPlaceholder.parentNode.insertBefore(_tdSelected, _tdPlaceholder);
+    _tdPlaceholder.remove();
+  }
+  _tdSelected.classList.remove('td-selected');
+  _tdSelected = null;
+  _tdPlaceholder = null;
+  dc.innerHTML = '';
+  de.style.display = '';
+}
+document.addEventListener('keydown', function(e) {
+  if (e.key === 'Escape' && _tdSelected) _deselectTodo();
+});
 
 // Dropdown open/close
 function toggleDropdown(id) {
@@ -723,7 +807,10 @@ function applyDropdownFilter() {
     }
   }
 
-  document.querySelectorAll('.todo-card').forEach(card => {
+  // Also include any card moved to detail panel
+  var allCards = Array.from(document.querySelectorAll('.todo-list-panel .todo-card'));
+  if (_tdSelected) allCards.push(_tdSelected);
+  allCards.forEach(card => {
     const isDone   = card.dataset.done === '1';
     const deadline = card.dataset.deadline ? new Date(card.dataset.deadline) : null;
     const cat      = card.dataset.cat || '';
@@ -742,14 +829,20 @@ function applyDropdownFilter() {
     }
     const catOk  = catFilters.length === 0 || catFilters.includes(cat);
     const prioOk = prioFilters.length === 0 || prioFilters.includes(prio);
+    // For detail panel card: if filtered out, deselect and move back
+    if (_tdSelected && card === _tdSelected) {
+      if (!(statusOk && catOk && prioOk)) _deselectTodo();
+      return;
+    }
     card.style.display = (statusOk && catOk && prioOk) ? '' : 'none';
   });
 
-  document.querySelectorAll('.section-lbl').forEach(lbl => {
+  document.querySelectorAll('.todo-list-panel .section-lbl').forEach(lbl => {
     let sib = lbl.nextElementSibling;
     let anyVisible = false;
     while (sib && !sib.classList.contains('section-lbl')) {
       if (sib.classList.contains('todo-card') && sib.style.display !== 'none') anyVisible = true;
+      if (sib.classList.contains('todo-placeholder')) anyVisible = true;
       sib = sib.nextElementSibling;
     }
     lbl.style.display = anyVisible ? '' : 'none';
