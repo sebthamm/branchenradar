@@ -484,7 +484,7 @@
   .card.open .prio-reset-wrap { display:inline; }
   .history-btn { background:none; border:none; padding:0 3px; cursor:pointer; font-size:13px; color:var(--muted); line-height:1; opacity:.6; transition:opacity .15s; position:relative; }
   .history-btn:hover { opacity:1; }
-  .history-popover { display:none; position:absolute; bottom:calc(100% + 6px); right:0; z-index:300; background:var(--surface); border:1px solid var(--border); border-radius:8px; box-shadow:0 4px 18px rgba(0,0,0,.13); min-width:260px; }
+  .history-popover { display:none; position:absolute; bottom:calc(100% + 6px); right:0; z-index:300; background:var(--surface); border:1px solid var(--border); border-radius:8px; box-shadow:0 4px 18px rgba(0,0,0,.13); min-width:260px; max-width:calc(100vw - 24px); }
   .history-popover-inner { padding:10px 14px; display:flex; flex-direction:column; gap:6px; }
   .history-row { display:flex; gap:10px; align-items:baseline; }
   .history-label { font-size:10px; font-weight:700; text-transform:uppercase; letter-spacing:.06em; color:var(--muted); white-space:nowrap; min-width:72px; }
@@ -1072,7 +1072,8 @@ function toggleHistoryPopover(btn) {
     var r = btn.getBoundingClientRect();
     pop.style.position = 'fixed';
     pop.style.zIndex = '2000';
-    pop.style.right = (window.innerWidth - r.right) + 'px';
+    var rightOffset = window.innerWidth - r.right;
+    pop.style.right = Math.max(8, rightOffset) + 'px';
     pop.style.left = 'auto';
     var popH = 90; // estimate
     if (r.top - popH - 6 >= 8) {
