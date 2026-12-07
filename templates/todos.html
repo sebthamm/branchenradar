@@ -20,7 +20,7 @@
   .todo-list-panel .todo-card.td-selected::after { content:''; position:absolute; left:0; top:0; bottom:0; width:3px; background:var(--navy); }
   /* Kompakt: alles ausblenden außer dem Wesentlichen */
   .todo-list-panel .todo-actions { display:none !important; }
-  .todo-list-panel .manage-panel { display:none !important; }
+  .todo-list-panel .manage-panel { display:none; }
   .todo-list-panel .sig-ctx-toggle { display:none !important; }
   .todo-list-panel .sig-ctx-box { display:none !important; }
   .todo-list-panel .sig-update-badge { display:none !important; }
@@ -44,14 +44,24 @@
   .page-title { font-family: 'Lora', Georgia, serif; font-size: 22px; font-weight: normal; letter-spacing: -.01em; }
   @media (max-width: 760px) {
     .todos-layout { display:block; height:auto; overflow:visible; }
-    .todo-list-panel { width:100%; border-right:none; height:auto; padding:14px 14px 0; }
-    .todo-list-panel-header { padding:0; }
+    .todo-list-panel { width:100%; box-shadow:none; height:auto; }
+    .todo-list-panel-header { padding:14px 14px 0; }
     .todo-list-panel-scroll { overflow-y:visible; padding:0 0 32px; }
+    /* Auf Mobile: Cards wieder normal (Rahmen, Padding) */
+    .todo-list-panel .todo-card { border-radius:var(--radius) !important; border:1px solid var(--border) !important; padding:16px 18px !important; margin-bottom:8px; }
+    .todo-list-panel .todo-card.td-selected::after { display:none; }
+    /* Actions zeigen, aber manage-panel bleibt per JS-Toggle steuerbar */
     .todo-list-panel .todo-actions { display:flex !important; }
-    .todo-list-panel .manage-panel { display:block !important; }
+    .todo-list-panel .manage-panel { display:none; }
     .todo-list-panel .sig-ctx-box { display:block !important; }
     .todo-list-panel .sig-update-panel { display:block !important; }
     .todo-list-panel .ack-todo-btn { display:inline-flex !important; }
+    .todo-list-panel .todo-comment { display:block !important; }
+    .todo-list-panel .done-comment { display:block !important; }
+    .todo-list-panel .return-comment { display:block !important; }
+    .todo-list-panel .assignee-list { display:flex !important; }
+    .todo-list-panel .snooze-wrap { display:inline-block !important; }
+    .todo-list-panel .comment-notif { display:inline-flex !important; }
     .todo-detail-panel { display:none !important; }
   }
 
