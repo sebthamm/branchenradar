@@ -551,7 +551,9 @@
     /* Legend-Bar auf Desktop komplett ausblenden — Controls sind im signals-section-hdr */
     .legend-bar { display: none !important; }
     .greeting-strip { border-bottom: none; }
-    .signals-section-hdr { background: var(--surface); }
+    .signals-section-hdr { background: var(--surface); border-bottom: 1px solid var(--border); max-width: none; margin: 0; padding: 0; }
+    .signals-section-top { max-width: 1200px; margin: 0 auto; padding: 16px 32px 0; }
+    .signals-toolbar { max-width: 1200px; margin: 0 auto; padding: 0 32px 14px; border-bottom: none; }
     .mobile-search-row { display: none !important; }
   }
 
