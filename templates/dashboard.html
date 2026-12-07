@@ -550,6 +550,8 @@
     .signal-list .prio-drop-arrow, .signal-list .history-btn, .signal-list .history-popover, .signal-list .prio-reset-wrap, .signal-list .extended-wrap { display: none !important; }
     /* Legend-Bar auf Desktop komplett ausblenden — Controls sind im signals-section-hdr */
     .legend-bar { display: none !important; }
+    .greeting-strip { border-bottom: none; }
+    .signals-section-hdr { background: var(--surface); }
     .mobile-search-row { display: none !important; }
   }
 
@@ -570,6 +572,16 @@
   .dp-todo-btn:hover { opacity: .88; }
   .dp-hide-btn { background: none; border: 1px solid var(--border); border-radius: 6px; padding: 8px 14px; font-size: 12px; color: var(--muted); cursor: pointer; font-family: inherit; }
   .dp-hide-btn:hover { border-color: var(--s-action); color: var(--s-action); }
+  .dp-desc-wrap { margin-bottom:16px; border:1px solid var(--border); border-radius:8px; overflow:hidden; }
+  .dp-desc-toggle { display:flex; align-items:center; justify-content:space-between; padding:10px 14px; cursor:pointer; font-size:11px; font-weight:700; text-transform:uppercase; letter-spacing:.07em; color:var(--muted); background:var(--surface); user-select:none; }
+  .dp-desc-toggle:hover { background:var(--surface2); }
+  .dp-desc-chev { font-size:9px; transition:transform .2s; }
+  .dp-desc-wrap.collapsed .dp-desc-chev { transform:rotate(180deg); }
+  .dp-desc-body { padding:14px 16px; border-top:1px solid var(--border); }
+  .dp-desc-wrap.collapsed .dp-desc-body { display:none; }
+  .dp-todo-quick { margin-top:20px; padding-top:18px; border-top:1px solid var(--border); }
+  .dp-todo-quick-btn { display:inline-flex; align-items:center; gap:7px; background:var(--navy); color:#fff; border:none; border-radius:6px; padding:9px 18px; font-size:13px; font-weight:600; cursor:pointer; font-family:inherit; }
+  .dp-todo-quick-btn:hover { opacity:.88; }
 
   /* Mobile: Overview-Block unter Greeting */
   @media (max-width: 760px) {
@@ -617,7 +629,6 @@
       <p><strong>Ole &amp; Joy</strong> ist Ihr persönlicher Praxisradar. Wir beobachten täglich die relevanten Quellen aus Gesundheitspolitik, Recht und Fachmedizin und bündeln alles, was für Ihre Praxis wichtig ist, in einem kuratierten Überblick.</p>
       <p>Im <strong>Dashboard</strong> sehen Sie aktuelle Signale, priorisiert nach Handlungsbedarf: Was müssen Sie tun, was sollten Sie im Blick behalten, was ist optional? Zu jedem Signal können Sie direkt eine <strong>Aufgabe anlegen</strong> und einem Teammitglied zuweisen.</p>
       <p>Neu hier? Das kurze Tutorial führt Sie in wenigen Minuten durch alle wichtigen Funktionen.</p>
-      <button class="welcome-tutorial-btn" onclick="startTutorial()">&#9654; Tutorial starten</button>
     </div>
   </div>
 </div>
@@ -1279,11 +1290,14 @@ function selectCard(card) {
     html += '<div class="dp-meta">' + metaItems.map(function(m){ return '<span>' + _esc(m) + '</span>'; }).join('<span style="opacity:.3">·</span>') + '</div>';
   }
 
-  if (summaryHtml) {
-    html += '<div class="dp-summary">' + summaryHtml + '</div>';
-  }
-  if (detailHtml) {
-    html += '<div class="dp-body">' + detailHtml + '</div>';
+  var hasDesc = summaryHtml || detailHtml;
+  if (hasDesc) {
+    html += '<div class="dp-desc-wrap">';
+    html += '<div class="dp-desc-toggle" onclick="this.closest(\'.dp-desc-wrap\').classList.toggle(\'collapsed\')"><span>Beschreibung</span><span class="dp-desc-chev">&#9650;</span></div>';
+    html += '<div class="dp-desc-body">';
+    if (summaryHtml) html += '<div class="dp-summary">' + summaryHtml + '</div>';
+    if (detailHtml)  html += '<div class="dp-body">' + detailHtml + '</div>';
+    html += '</div></div>';
   }
 
   // Extended info ("Mehr dazu")
@@ -1310,6 +1324,11 @@ function selectCard(card) {
     html += '<div class="dp-section-lbl" style="margin-top:18px;margin-bottom:8px">Historie</div>';
     html += '<div style="background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:12px 16px;margin-bottom:16px;display:flex;flex-direction:column;gap:6px;">' + histHtml + '</div>';
   }
+
+  // Todo direkt anlegen
+  {% if session.get('role') in ('admin', 'user') %}
+  html += '<div class="dp-todo-quick"><button class="dp-todo-quick-btn" onclick="openTodoModal(\'' + _esc(sigId) + '\',\'' + _esc(title) + '\',window.location.href,null)">+ Aufgabe anlegen</button></div>';
+  {% endif %}
 
   html += '</div>';
 
