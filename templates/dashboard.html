@@ -490,6 +490,9 @@
   .history-label { font-size:10px; font-weight:700; text-transform:uppercase; letter-spacing:.06em; color:var(--muted); white-space:nowrap; min-width:72px; }
   .history-val { font-size:11px; color:var(--text); }
   .history-btn.open + .history-popover, .history-popover.open { display:block; }
+  .history-inline { display:none; flex-direction:column; gap:5px; margin-top:8px; padding:10px 12px; background:var(--surface2); border-radius:6px; border:1px solid var(--border); font-size:11px; }
+  .history-inline.open { display:flex; }
+  @media (min-width: 761px) { .history-inline { display:none !important; } }
 
   /* ── Master-Detail Redesign ─────────────────────────────────── */
 
@@ -537,8 +540,8 @@
     /* Karten in der Liste: vereinfachte Listenansicht */
     .signal-list .card { border-radius: 0 !important; border: none !important; border-bottom: 1px solid var(--border) !important; box-shadow: none !important; transform: none !important; position: relative; }
     .signal-list .card:hover { box-shadow: none !important; transform: none !important; background: var(--surface2); }
-    .signal-list .card.list-selected { background: rgba(29,61,40,.08); }
-    .signal-list .card.list-selected::after { content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 4px; background: var(--navy); }
+    .signal-list .card.list-selected { background: rgba(29,61,40,.13); }
+    .signal-list .card.list-selected::after { content: ''; position: absolute; right: 0; top: 0; bottom: 0; width: 4px; background: var(--navy); border-radius: 2px 0 0 2px; }
     .signal-list .card-body { padding: 13px 16px 11px; }
     .signal-list .card-summary { display: none !important; }
     .signal-list .card-detail { display: none !important; }
@@ -546,14 +549,16 @@
     .signal-list .card-foot { display: none !important; }
     .signal-list .card-meta-aufwand, .signal-list .card-meta-hzpunkt, .signal-list .card-meta-ezstand { display: none !important; }
     .signal-list .card-title { font-size: 14px; line-height: 1.4; margin-bottom: 0; }
+    .signal-list .grid { padding-top: 10px; }
     .signal-list .prio-badge { font-size: 9px; padding: 2px 7px; min-width: 40px; }
     .signal-list .prio-drop-arrow, .signal-list .history-btn, .signal-list .history-popover, .signal-list .prio-reset-wrap, .signal-list .extended-wrap { display: none !important; }
     /* Legend-Bar auf Desktop komplett ausblenden — Controls sind im signals-section-hdr */
     .legend-bar { display: none !important; }
     .greeting-strip { border-bottom: none; }
     .signals-section-hdr { background: var(--surface); border-bottom: 1px solid var(--border); max-width: none; margin: 0; padding: 0; }
-    .signals-section-top { max-width: 1200px; margin: 0 auto; padding: 16px 32px 0; }
-    .signals-toolbar { max-width: 1200px; margin: 0 auto; padding: 0 32px 14px; border-bottom: none; }
+    .signals-hdr-inner { max-width: 1200px; margin: 0 auto; padding: 10px 32px; display: flex; align-items: center; gap: 16px; flex-wrap: wrap; }
+    .signals-section-top { margin: 0; padding: 0; max-width: none; display: flex; align-items: baseline; gap: 8px; flex-shrink: 0; }
+    .signals-toolbar { margin: 0; padding: 0; max-width: none; flex: 1; border-bottom: none; }
     .mobile-search-row { display: none !important; }
   }
 
@@ -584,6 +589,12 @@
   .dp-todo-quick { margin-top:20px; padding-top:18px; border-top:1px solid var(--border); }
   .dp-todo-quick-btn { display:inline-flex; align-items:center; gap:7px; background:var(--navy); color:#fff; border:none; border-radius:6px; padding:9px 18px; font-size:13px; font-weight:600; cursor:pointer; font-family:inherit; }
   .dp-todo-quick-btn:hover { opacity:.88; }
+  .dp-prio-btn { cursor:pointer; font-family:inherit; }
+  .dp-prio-menu { display:none; position:absolute; top:calc(100% + 4px); right:0; z-index:500; background:var(--surface); border:1px solid var(--border); border-radius:7px; box-shadow:0 4px 16px rgba(0,0,0,.12); min-width:90px; padding:4px; }
+  .dp-prio-menu.open { display:block; }
+  .dp-prio-opt { display:block; width:100%; text-align:left; background:none; border:none; padding:7px 12px; font-size:12px; font-family:inherit; cursor:pointer; border-radius:4px; color:var(--text); }
+  .dp-prio-opt:hover { background:var(--surface2); }
+  .dp-prio-current { font-weight:700; }
 
   /* Mobile: Overview-Block unter Greeting */
   @media (max-width: 760px) {
@@ -767,6 +778,7 @@
 {% endif %}
 
 <div class="signals-section-hdr" id="signals-section-header-desktop">
+  <div class="signals-hdr-inner">
   <div class="signals-section-top">
     <span class="signals-section-title">Signale</span>
     <span class="result-count" id="toolbar-result-count"></span>
@@ -802,6 +814,7 @@
         <button class="sort-option" data-val="todo-first" onclick="selectSort(this)">Aufgaben zuerst</button>
       </div>
     </div>
+  </div>
   </div>
 </div>
 
@@ -970,6 +983,11 @@
               <div class="history-row"><span class="history-label">Signal-ID</span><span class="history-val" style="font-size:9px;font-family:monospace">{{ s.id }}</span></div>
             </div>
           </div>
+          <div class="history-inline">
+            <div class="history-row"><span class="history-label">Eingestellt</span><span class="history-val">{{ s.get('sys_created_at', s.get('date','—')) }}{% if s.get('sys_created_by') %} · {{ s.get('sys_created_by') }}{% endif %}</span></div>
+            {% if s.get('sys_updated_at') %}<div class="history-row"><span class="history-label">Geändert</span><span class="history-val">{{ s.sys_updated_at }} · {{ s.get('sys_updated_by','—') }}</span></div>{% endif %}
+            <div class="history-row"><span class="history-label">Signal-ID</span><span class="history-val" style="font-size:9px;font-family:monospace">{{ s.id }}</span></div>
+          </div>
           <span class="card-date">{% set _dp = s.date.split('-') if s.date else [] %}{{ _dp[2]+'.'+_dp[1]+'.'+_dp[0] if _dp|length == 3 else s.date }}</span>
           <span class="chevron">▼</span>
         </div>
@@ -1055,6 +1073,41 @@ let _activePrio      = new Set(); // empty = alle
 let _filterHasTodo   = false;
 let _filterShowHidden = false;
 
+function toggleDpPrioMenu(btn) {
+  var menu = btn.nextElementSibling;
+  var isOpen = menu.classList.contains('open');
+  document.querySelectorAll('.dp-prio-menu.open').forEach(function(m){ m.classList.remove('open'); });
+  if (!isOpen) menu.classList.add('open');
+}
+function dpSetPrio(sigId, prio, btn) {
+  var prioMap = {muss:'Muss', sollte:'Soll', kann:'Kann'};
+  fetch('/signal/' + sigId + '/set-prio', {
+    method: 'POST',
+    headers: {'Content-Type': 'application/x-www-form-urlencoded'},
+    body: 'prio=' + encodeURIComponent(prio)
+  }).then(function(r) {
+    if (r.ok) {
+      var wrap = btn.closest('.dp-prio-wrap');
+      var badge = wrap.querySelector('.dp-prio-btn');
+      badge.textContent = prioMap[prio] + ' ▾';
+      badge.className = 'prio-badge dp-prio-btn ' + prio;
+      wrap.querySelectorAll('.dp-prio-opt').forEach(function(o){ o.classList.remove('dp-prio-current'); });
+      btn.classList.add('dp-prio-current');
+      wrap.querySelector('.dp-prio-menu').classList.remove('open');
+      var card = document.querySelector('[data-sig-id="' + sigId + '"]');
+      if (card) {
+        card.dataset.prio = prio;
+        var pb = card.querySelector('.prio-badge');
+        if (pb) { pb.className = 'prio-badge ' + prio; pb.textContent = prioMap[prio]; }
+      }
+    }
+  });
+}
+document.addEventListener('click', function(e) {
+  if (!e.target.closest('.dp-prio-wrap')) {
+    document.querySelectorAll('.dp-prio-menu.open').forEach(function(m){ m.classList.remove('open'); });
+  }
+});
 function _closeHistoryPopovers() {
   document.querySelectorAll('.history-popover.open').forEach(function(p) {
     p.classList.remove('open');
@@ -1063,6 +1116,15 @@ function _closeHistoryPopovers() {
   document.querySelectorAll('.history-btn.open').forEach(function(b){ b.classList.remove('open'); });
 }
 function toggleHistoryPopover(btn) {
+  // Mobil: Inline-Panel statt floating Popover
+  if (window.innerWidth <= 760) {
+    var inline = btn.parentElement.querySelector('.history-inline');
+    if (inline) {
+      btn.classList.toggle('open');
+      inline.classList.toggle('open');
+    }
+    return;
+  }
   var pop = btn.nextElementSibling;
   var isOpen = pop && pop.classList.contains('open');
   _closeHistoryPopovers();
@@ -1276,7 +1338,14 @@ function selectCard(card) {
   html += '<div style="display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin-bottom:14px">';
   html += '<div class="dp-title">' + _esc(title) + '</div>';
   html += '<div style="display:flex;align-items:center;gap:8px;flex-shrink:0;margin-top:4px">';
-  html += '<span class="prio-badge ' + prio + '">' + _esc(prioText) + '</span>';
+  // Priorität änderbar
+  html += '<div class="dp-prio-wrap" style="position:relative">';
+  html += '<button class="prio-badge dp-prio-btn ' + prio + '" onclick="event.stopPropagation();toggleDpPrioMenu(this)" title="Priorität ändern">' + _esc(prioText) + ' ▾</button>';
+  html += '<div class="dp-prio-menu">';
+  [['muss','Muss'],['sollte','Soll'],['kann','Kann']].forEach(function(pair){
+    html += '<button class="dp-prio-opt' + (pair[0]===prio?' dp-prio-current':'') + '" onclick="event.stopPropagation();dpSetPrio(\'' + _esc(sigId) + '\',\'' + pair[0] + '\',this)">' + pair[1] + '</button>';
+  });
+  html += '</div></div>';
   // Multifunktionsbutton — gleiche Klasse wie Karte, ruft toggleCardActions mit geklontem Kontext auf
   html += '<div class="card-actions-btn dp-actions-btn" data-sig-id="' + _esc(sigId) + '" onclick="event.stopPropagation();_dpToggleActions(this)" title="Aktionen">';
   html += '<svg width="12" height="12" viewBox="0 0 12 12" fill="currentColor" style="display:block"><circle cx="6" cy="1.5" r="1.3"/><circle cx="6" cy="6" r="1.3"/><circle cx="6" cy="10.5" r="1.3"/></svg>';
@@ -1322,16 +1391,16 @@ function selectCard(card) {
     html += '<div class="dp-section-lbl">Quellen</div><div style="margin-bottom:16px">' + srcHtml + '</div>';
   }
 
-  // Historie
+  // Todo direkt anlegen (vor Historie — PPTX-Reihenfolge: Beschreibung → Quellen → ToDo → Historie)
+  {% if session.get('role') in ('admin', 'user') %}
+  html += '<div class="dp-todo-quick"><button class="dp-todo-quick-btn" onclick="openTodoModal(\'' + _esc(sigId) + '\',\'' + _esc(title) + '\',window.location.href,null)">+ Aufgabe anlegen</button></div>';
+  {% endif %}
+
+  // Historie (zuletzt)
   if (histHtml) {
     html += '<div class="dp-section-lbl" style="margin-top:18px;margin-bottom:8px">Historie</div>';
     html += '<div style="background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:12px 16px;margin-bottom:16px;display:flex;flex-direction:column;gap:6px;">' + histHtml + '</div>';
   }
-
-  // Todo direkt anlegen
-  {% if session.get('role') in ('admin', 'user') %}
-  html += '<div class="dp-todo-quick"><button class="dp-todo-quick-btn" onclick="openTodoModal(\'' + _esc(sigId) + '\',\'' + _esc(title) + '\',window.location.href,null)">+ Aufgabe anlegen</button></div>';
-  {% endif %}
 
   html += '</div>';
 
