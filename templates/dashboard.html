@@ -450,6 +450,8 @@
 
   .card-date { display: none; font-size: 11px; color: var(--faint); font-variant-numeric: tabular-nums; }
   .card.open .card-date { display: block; }
+  .card-list-date { display: none; font-size: 11px; color: var(--faint); font-variant-numeric: tabular-nums; }
+  .signal-list .card-list-date { display: inline; }
   .todo-btn-wrap { display: none; }
   .card.open .todo-btn-wrap { display: block; }
   .chevron { font-size: 9px; color: var(--faint); transition: transform .2s; opacity: .5; }
@@ -535,8 +537,8 @@
     /* Karten in der Liste: vereinfachte Listenansicht */
     .signal-list .card { border-radius: 0 !important; border: none !important; border-bottom: 1px solid var(--border) !important; box-shadow: none !important; transform: none !important; position: relative; }
     .signal-list .card:hover { box-shadow: none !important; transform: none !important; background: var(--surface2); }
-    .signal-list .card.list-selected { background: var(--surface2); }
-    .signal-list .card.list-selected::after { content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 3px; background: var(--navy); }
+    .signal-list .card.list-selected { background: rgba(29,61,40,.08); }
+    .signal-list .card.list-selected::after { content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 4px; background: var(--navy); }
     .signal-list .card-body { padding: 13px 16px 11px; }
     .signal-list .card-summary { display: none !important; }
     .signal-list .card-detail { display: none !important; }
@@ -894,6 +896,7 @@
       {% endif %}
 
       <div class="card-meta-row" style="margin-top:6px;margin-bottom:10px">
+        {% if s.date %}{% set _dp2 = s.date.split('-') %}<span class="card-list-date">{{ _dp2[2]+'.'+_dp2[1]+'.'+_dp2[0] if _dp2|length == 3 else s.date }}</span>{% endif %}
         {% if s.deadline %}<span class="card-deadline">⏱ Bis {{ s.deadline }}</span>{% endif %}
         {% if s.deadline and aufwand %}<span class="sep card-meta-sep-collapsed">·</span>{% endif %}
         {% if aufwand %}<span class="card-meta-aufwand">{{ aufwand }}</span>{% endif %}
@@ -1297,15 +1300,15 @@ function selectCard(card) {
     html += '<div class="dp-next"><div class="dp-next-lbl">Nächster Schritt</div><div class="dp-next-txt">' + _esc(nextText) + '</div></div>';
   }
 
+  // Quellen
+  if (srcHtml) {
+    html += '<div class="dp-section-lbl">Quellen</div><div style="margin-bottom:16px">' + srcHtml + '</div>';
+  }
+
   // Historie
   if (histHtml) {
     html += '<div class="dp-section-lbl" style="margin-top:18px;margin-bottom:8px">Historie</div>';
     html += '<div style="background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:12px 16px;margin-bottom:16px;display:flex;flex-direction:column;gap:6px;">' + histHtml + '</div>';
-  }
-
-  // Quellen
-  if (srcHtml) {
-    html += '<div class="dp-section-lbl">Quellen</div><div style="margin-bottom:16px">' + srcHtml + '</div>';
   }
 
   html += '</div>';
