@@ -590,6 +590,10 @@
   .dp-todo-quick { margin-top:20px; padding-top:18px; border-top:1px solid var(--border); }
   .dp-todo-quick-btn { display:inline-flex; align-items:center; gap:7px; background:var(--navy); color:#fff; border:none; border-radius:6px; padding:9px 18px; font-size:13px; font-weight:600; cursor:pointer; font-family:inherit; }
   .dp-todo-quick-btn:hover { opacity:.88; }
+  .dp-todo-item { padding:8px 10px; border:1px solid var(--border); border-radius:6px; background:var(--surface); margin-bottom:6px; }
+  .dp-todo-item.done { opacity:.6; }
+  .dp-todo-check { background:none; border:1.5px solid var(--border); border-radius:50%; width:20px; height:20px; display:flex; align-items:center; justify-content:center; font-size:11px; cursor:pointer; color:var(--navy); flex-shrink:0; }
+  .dp-todo-check:hover { background:var(--surface2); border-color:var(--navy); }
   .dp-prio-btn { cursor:pointer; font-family:inherit; }
   .dp-prio-menu { display:none; position:absolute; top:calc(100% + 4px); right:0; z-index:500; background:var(--surface); border:1px solid var(--border); border-radius:7px; box-shadow:0 4px 16px rgba(0,0,0,.12); min-width:90px; padding:4px; }
   .dp-prio-menu.open { display:block; }
@@ -1257,15 +1261,24 @@ function loadExtended(btn) {
   fetch('/signal/' + sigId + '/extended')
     .then(function(r){ return r.json(); })
     .then(function(d) {
-      if (!d.ok) { btn.textContent = 'Fehler – erneut versuchen'; btn.classList.remove('loading'); btn.disabled = false; return; }
-      // render markdown-like bold: **text** → <strong>text</strong>
+      if (!d.ok) { btn.textContent = 'Mehr dazu →'; btn.classList.remove('loading'); btn.disabled = false; return; }
       var html = d.text
         .replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')
         .replace(/\*\*(.+?)\*\*/g,'<strong>$1</strong>')
         .replace(/\n\n/g,'</p><p>').replace(/\n/g,'<br>');
       body.innerHTML = '<p>' + html + '</p>';
       body.classList.add('open');
-      btn.remove();
+      // Replace load button with toggle button
+      btn.textContent = 'Weniger ▲';
+      btn.classList.remove('loading');
+      btn.disabled = false;
+      btn.onclick = function(e) {
+        e.stopPropagation();
+        var isOpen = body.classList.contains('open');
+        body.classList.toggle('open');
+        btn.textContent = isOpen ? 'Mehr dazu →' : 'Weniger ▲';
+        btn.onclick = function(e2) { e2.stopPropagation(); body.classList.toggle('open'); btn.textContent = body.classList.contains('open') ? 'Weniger ▲' : 'Mehr dazu →'; };
+      };
     })
     .catch(function(){ btn.textContent = 'Fehler – erneut versuchen'; btn.classList.remove('loading'); btn.disabled = false; });
 }
@@ -1392,14 +1405,20 @@ function selectCard(card) {
     html += '<div class="dp-section-lbl">Quellen</div><div style="margin-bottom:16px">' + srcHtml + '</div>';
   }
 
-  // Todo direkt anlegen (vor Historie — PPTX-Reihenfolge: Beschreibung → Quellen → ToDo → Historie)
-  {% if session.get('role') in ('admin', 'user') %}
-  html += '<div class="dp-todo-quick"><button class="dp-todo-quick-btn" onclick="openTodoModal(\'' + _esc(sigId) + '\',\'' + _esc(title) + '\',window.location.href,null)">+ Aufgabe anlegen</button></div>';
+  // Aufgaben-Block (Platzhalter, wird per AJAX befüllt)
+  {% if session.get('role') in ('admin', 'user', 'superadmin') %}
+  html += '<div class="dp-todo-block" id="dp-todo-block-' + _esc(sigId) + '" style="margin-top:20px;padding-top:18px;border-top:1px solid var(--border)">';
+  html += '<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px">';
+  html += '<div class="dp-section-lbl" style="margin:0">Aufgaben</div>';
+  html += '<button class="dp-todo-quick-btn" style="font-size:12px;padding:6px 12px" onclick="openTodoModal(\'' + _esc(sigId) + '\',\'' + _esc(title) + '\',window.location.href,null)">+ Neu</button>';
+  html += '</div>';
+  html += '<div class="dp-todo-list" id="dp-todo-list-' + _esc(sigId) + '"><span style="font-size:12px;color:var(--faint)">Wird geladen …</span></div>';
+  html += '</div>';
   {% endif %}
 
   // Historie (zuletzt)
   if (histHtml) {
-    html += '<div class="dp-section-lbl" style="margin-top:18px;margin-bottom:8px">Historie</div>';
+    html += '<div class="dp-section-lbl" style="margin-top:20px;margin-bottom:8px">Historie</div>';
     html += '<div style="background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:12px 16px;margin-bottom:16px;display:flex;flex-direction:column;gap:6px;">' + histHtml + '</div>';
   }
 
@@ -1410,6 +1429,62 @@ function selectCard(card) {
   content.style.display = 'block';
 
   panel.scrollTop = 0;
+
+  // Todos per AJAX laden
+  {% if session.get('role') in ('admin', 'user', 'superadmin') %}
+  _loadDpTodos(sigId, title);
+  {% endif %}
+}
+
+function _loadDpTodos(sigId, sigTitle) {
+  var listEl = document.getElementById('dp-todo-list-' + sigId);
+  if (!listEl) return;
+  fetch('/signal/' + sigId + '/todos-json')
+    .then(function(r){ return r.json(); })
+    .then(function(d) {
+      if (!d.ok || !d.todos.length) {
+        listEl.innerHTML = '<span style="font-size:12px;color:var(--faint)">Noch keine Aufgaben.</span>';
+        return;
+      }
+      var html = '';
+      d.todos.forEach(function(t) {
+        var isDone = t.done;
+        var statusCls = isDone ? 'dp-todo-item done' : 'dp-todo-item';
+        var label = t.category || t.comment || 'Aufgabe';
+        if (label.length > 50) label = label.substring(0,50) + '…';
+        html += '<div class="' + statusCls + '">';
+        html += '<div style="display:flex;align-items:center;gap:8px">';
+        if (!isDone) {
+          html += '<button class="dp-todo-check" title="Erledigen" onclick="dpCompleteTodo(\'' + _esc(t.id) + '\',\'' + _esc(sigId) + '\',\'' + _esc(sigTitle) + '\',this)">&#x2713;</button>';
+        } else {
+          html += '<span style="font-size:14px;color:var(--faint)">&#x2713;</span>';
+        }
+        html += '<span style="font-size:13px;' + (isDone?'text-decoration:line-through;color:var(--faint)':'color:var(--text)') + '">' + _esc(label) + '</span>';
+        if (t.deadline) html += '<span style="font-size:11px;color:var(--faint);margin-left:auto">&#x23F1; ' + _esc(t.deadline) + '</span>';
+        html += '</div>';
+        if (t.comment && t.category && t.comment !== t.category) {
+          html += '<div style="font-size:12px;color:var(--muted);margin-top:3px;padding-left:26px">' + _esc(t.comment.substring(0,80)) + '</div>';
+        }
+        html += '</div>';
+      });
+      listEl.innerHTML = html;
+    })
+    .catch(function(){ listEl.innerHTML = '<span style="font-size:12px;color:var(--faint)">Fehler beim Laden.</span>'; });
+}
+
+function dpCompleteTodo(todoId, sigId, sigTitle, btn) {
+  btn.disabled = true;
+  fetch('/todos/' + todoId + '/complete', {
+    method: 'POST',
+    headers: {'Content-Type': 'application/x-www-form-urlencoded'},
+    body: 'done_comment='
+  }).then(function(r) {
+    if (r.ok || r.redirected) {
+      _loadDpTodos(sigId, sigTitle);
+    } else {
+      btn.disabled = false;
+    }
+  }).catch(function(){ btn.disabled = false; });
 }
 
 // Multifunktionsbutton im Detail-Panel: gleiche Logik wie toggleCardActions

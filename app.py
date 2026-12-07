@@ -1211,6 +1211,32 @@ def signal_set_prio(sig_id):
     save_prio_overrides(overrides)
     return redirect(request.form.get("next") or url_for("dashboard"))
 
+@app.route("/signal/<sig_id>/todos-json", methods=["GET"])
+@role_required("admin", "superadmin", "user")
+def signal_todos_json(sig_id):
+    eid  = session.get("view_as_entity_id") or session.get("entity_id")
+    uid  = session.get("user_id")
+    role = session.get("role")
+    todos = load_todos()
+    result = []
+    for t in todos:
+        if t.get("signal_id") != sig_id:
+            continue
+        if role not in ("admin", "superadmin") and t.get("entity_id") != eid:
+            continue
+        result.append({
+            "id":         t["id"],
+            "category":   t.get("category", ""),
+            "deadline":   t.get("deadline", ""),
+            "comment":    t.get("comment", ""),
+            "status":     t.get("status", "offen"),
+            "done":       t.get("done", False),
+            "assigned_to": t.get("assigned_to"),
+            "created_at": t.get("created_at", ""),
+        })
+    return jsonify({"ok": True, "todos": result})
+
+
 @app.route("/signal/<sig_id>/extended", methods=["GET"])
 @role_required("admin", "superadmin")
 def signal_extended(sig_id):
