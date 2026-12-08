@@ -3791,26 +3791,13 @@ def _apply_fletcher_schedule(cfg):
     _scheduler.remove_job(job_id) if _scheduler.get_job(job_id) else None
     if not fl.get("schedule_enabled"):
         return
-    from apscheduler.triggers.interval import IntervalTrigger as _IT
-    days = int(fl.get("interval_days") or 7)
-    start_date_str = fl.get("schedule_start_date", "")
-    if start_date_str:
-        import datetime as _dt2
-        try:
-            time_str = fl.get("schedule_time", "06:00")
-            h, m = (time_str.split(":") + ["0"])[:2]
-            start = _dt2.datetime.strptime(start_date_str, "%Y-%m-%d").replace(
-                hour=int(h), minute=int(m), second=0, microsecond=0)
-        except Exception:
-            last_run = _last_run_from_history(FLETCHER_HISTORY_FILE)
-            start = _make_interval_start(fl.get("schedule_time", "06:00"), days, last_run_at=last_run)
-    else:
-        last_run = _last_run_from_history(FLETCHER_HISTORY_FILE)
-        start = _make_interval_start(fl.get("schedule_time", "06:00"), days, last_run_at=last_run)
-    _scheduler.add_job(_fletcher_scheduled_job, _IT(days=days, start_date=start),
+    time_str = fl.get("schedule_time", "06:00")
+    h, m = (time_str.split(":") + ["0"])[:2]
+    _scheduler.add_job(_fletcher_scheduled_job,
+                       CronTrigger(day_of_week="mon", hour=int(h), minute=int(m)),
                        id=job_id, replace_existing=True)
     import logging; logging.getLogger("scheduler").info(
-        "Fletcher scheduled every %d days at %s, first run: %s", days, fl.get("schedule_time","06:00"), start)
+        "Fletcher scheduled every Monday at %s", time_str)
 
 # ── Frank ─────────────────────────────────────────────────────────────────────
 def _frank_scheduled_job():
@@ -3859,26 +3846,13 @@ def _apply_frank_schedule(cfg):
     _scheduler.remove_job(job_id) if _scheduler.get_job(job_id) else None
     if not fr.get("schedule_enabled"):
         return
-    from apscheduler.triggers.interval import IntervalTrigger as _IT
-    days = int(fr.get("interval_days") or 7)
-    start_date_str = fr.get("schedule_start_date", "")
-    if start_date_str:
-        import datetime as _dt3
-        try:
-            time_str = fr.get("schedule_time", "06:00")
-            h, m = (time_str.split(":") + ["0"])[:2]
-            start = _dt3.datetime.strptime(start_date_str, "%Y-%m-%d").replace(
-                hour=int(h), minute=int(m), second=0, microsecond=0)
-        except Exception:
-            last_run = _last_run_from_history(FRANK_HISTORY_FILE)
-            start = _make_interval_start(fr.get("schedule_time", "06:00"), days, last_run_at=last_run)
-    else:
-        last_run = _last_run_from_history(FRANK_HISTORY_FILE)
-        start = _make_interval_start(fr.get("schedule_time", "06:00"), days, last_run_at=last_run)
-    _scheduler.add_job(_frank_scheduled_job, _IT(days=days, start_date=start),
+    time_str = fr.get("schedule_time", "06:00")
+    h, m = (time_str.split(":") + ["0"])[:2]
+    _scheduler.add_job(_frank_scheduled_job,
+                       CronTrigger(day_of_week="mon", hour=int(h), minute=int(m)),
                        id=job_id, replace_existing=True)
     import logging; logging.getLogger("scheduler").info(
-        "Frank scheduled every %d days at %s, first run: %s", days, fr.get("schedule_time","06:00"), start)
+        "Frank scheduled every Monday at %s", time_str)
 
 # ── Mats (PDF-AI) ────────────────────────────────────────────────────────────
 def _mats_scheduled_job():
@@ -3937,26 +3911,13 @@ def _apply_pdf_schedule(cfg):
         return
     if pdf.get("trigger_mode") in ("after_nils",):
         return  # triggered by predecessor, no own timer
-    from apscheduler.triggers.interval import IntervalTrigger as _IT
-    import datetime as _dt_pdf
-    days = int(pdf.get("interval_days") or 7)
-    start_date_str = pdf.get("schedule_start_date", "")
-    if start_date_str:
-        try:
-            time_str = pdf.get("schedule_time", "07:00")
-            h, m = (time_str.split(":") + ["0"])[:2]
-            start = _dt_pdf.datetime.strptime(start_date_str, "%Y-%m-%d").replace(
-                hour=int(h), minute=int(m), second=0, microsecond=0)
-        except Exception:
-            last_run = _last_run_from_history(MATS_HISTORY_FILE)
-            start = _make_interval_start(pdf.get("schedule_time", "07:00"), days, last_run_at=last_run)
-    else:
-        last_run = _last_run_from_history(MATS_HISTORY_FILE)
-        start = _make_interval_start(pdf.get("schedule_time", "07:00"), days, last_run_at=last_run)
-    _scheduler.add_job(_mats_scheduled_job, _IT(days=days, start_date=start),
+    time_str = pdf.get("schedule_time", "07:00")
+    h, m = (time_str.split(":") + ["0"])[:2]
+    _scheduler.add_job(_mats_scheduled_job,
+                       CronTrigger(day_of_week="mon", hour=int(h), minute=int(m)),
                        id=job_id, replace_existing=True)
     import logging; logging.getLogger("scheduler").info(
-        "Mats (pdf) scheduled every %d days, first run: %s", days, start)
+        "Mats (pdf) scheduled every Monday at %s", time_str)
 
 # ── Lena (Search-AI) ─────────────────────────────────────────────────────────
 def _lena_scheduled_job():
@@ -4015,26 +3976,13 @@ def _apply_search_schedule(cfg):
         return
     if search.get("trigger_mode") in ("after_nils",):
         return  # triggered by predecessor, no own timer
-    from apscheduler.triggers.interval import IntervalTrigger as _IT
-    import datetime as _dt_srch
-    days = int(search.get("interval_days") or 7)
-    start_date_str = search.get("schedule_start_date", "")
-    if start_date_str:
-        try:
-            time_str = search.get("schedule_time", "07:30")
-            h, m = (time_str.split(":") + ["0"])[:2]
-            start = _dt_srch.datetime.strptime(start_date_str, "%Y-%m-%d").replace(
-                hour=int(h), minute=int(m), second=0, microsecond=0)
-        except Exception:
-            last_run = _last_run_from_history(LENA_HISTORY_FILE)
-            start = _make_interval_start(search.get("schedule_time", "07:30"), days, last_run_at=last_run)
-    else:
-        last_run = _last_run_from_history(LENA_HISTORY_FILE)
-        start = _make_interval_start(search.get("schedule_time", "07:30"), days, last_run_at=last_run)
-    _scheduler.add_job(_lena_scheduled_job, _IT(days=days, start_date=start),
+    time_str = search.get("schedule_time", "07:30")
+    h, m = (time_str.split(":") + ["0"])[:2]
+    _scheduler.add_job(_lena_scheduled_job,
+                       CronTrigger(day_of_week="mon", hour=int(h), minute=int(m)),
                        id=job_id, replace_existing=True)
     import logging; logging.getLogger("scheduler").info(
-        "Lena (search) scheduled every %d days, first run: %s", days, start)
+        "Lena (search) scheduled every Monday at %s", time_str)
 
 # ── Theo ──────────────────────────────────────────────────────────────────────
 def _theo_scheduled_job():
