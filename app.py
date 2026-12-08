@@ -3520,32 +3520,19 @@ def _nils_scheduled_job_inner(log):
         log.error("Nils scheduled run failed: %s", e)
 
 def _apply_nils_schedule(cfg):
-    """Register/replace APScheduler job for Nils based on interval_days setting."""
+    """Register/replace APScheduler job for Nils: first Monday of each month at 05:00."""
     nils = cfg.get("agents", {}).get("source_research", {})
     job_id = "nils_scheduled"
     _scheduler.remove_job(job_id) if _scheduler.get_job(job_id) else None
     if not nils.get("schedule_enabled"):
         return
-    interval_days = int(nils.get("interval_days") or 30)
-    s_time  = nils.get("schedule_time", "08:00")
-    try:
-        hour, minute = s_time.split(":")
-    except Exception:
-        hour, minute = "8", "0"
-    from apscheduler.triggers.interval import IntervalTrigger
-    import datetime as _dt
-    # Determine start_date: explicit next_run_date > history-based > next occurrence
-    next_date_str = nils.get("next_run_date", "")
-    try:
-        start_d = _dt.datetime.strptime(next_date_str, "%Y-%m-%d").replace(
-            hour=int(hour), minute=int(minute), second=0)
-    except Exception:
-        last_run = _last_run_from_history(NILS_HISTORY_FILE)
-        start_d = _make_interval_start(s_time, interval_days, last_run_at=last_run)
+    # First Monday of month: day 1–7, day_of_week=mon
     _scheduler.add_job(
         _nils_scheduled_job,
-        IntervalTrigger(days=interval_days, start_date=start_d),
+        CronTrigger(day="1-7", day_of_week="mon", hour=5, minute=0),
         id=job_id, replace_existing=True)
+    import logging; logging.getLogger("scheduler").info(
+        "Nils scheduled: first Monday of month at 05:00")
 
 
 
