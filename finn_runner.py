@@ -100,7 +100,7 @@ def _parse_signals(text, default_source):
             "category":   (item.get("category") or item.get("kategorie") or "Sonstiges").strip(),
             "tags":       item.get("tags", []),
             "date":       item.get("date") or today,
-            "source":     item.get("source") or default_source,
+            "kuerzel":    default_source,
             "url":        item.get("url") or "",
             "agent":      "scrape",
             "status":     "neu",

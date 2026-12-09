@@ -69,7 +69,7 @@ def _source_context(kuerzel, sources_by_kuerzel):
     return " | ".join(parts) if parts else ""
 
 
-def _parse_signals(text):
+def _parse_signals(text, batch_kuerzels=None):
     # Markdown-Codeblock entfernen damit keine Erklärungstexte nach dem JSON stören
     text = re.sub(r"```(?:json)?\s*", "", text)
     # Alles ab erstem [ bis letztem ] (greedy, damit verschachtelte Arrays erhalten bleiben)
@@ -82,6 +82,7 @@ def _parse_signals(text):
     except Exception:
         return []
     today = date.today().isoformat()
+    kuerzel_set = {k.upper(): k for k in (batch_kuerzels or []) if k}
     signals = []
     for item in raw:
         if not isinstance(item, dict):
@@ -89,6 +90,8 @@ def _parse_signals(text):
         title = (item.get("title") or item.get("titel") or "").strip()
         if not title:
             continue
+        llm_src = (item.get("source") or item.get("kuerzel") or "").strip()
+        kuerzel = kuerzel_set.get(llm_src.upper(), llm_src)
         signals.append({
             "id":         str(uuid.uuid4()),
             "title":      title,
@@ -96,7 +99,7 @@ def _parse_signals(text):
             "category":   (item.get("category") or item.get("kategorie") or "Sonstiges").strip(),
             "tags":       item.get("tags", []),
             "date":       item.get("date") or today,
-            "source":     item.get("source") or "",
+            "kuerzel":    kuerzel,
             "url":        item.get("url") or "",
             "agent":      "feed",
             "status":     "neu",
@@ -195,7 +198,8 @@ def run(dry_run=False):
             in_tokens_total  += msg.usage.input_tokens  if msg.usage else 0
             out_tokens_total += msg.usage.output_tokens if msg.usage else 0
             response_text = "".join(b.text for b in msg.content if b.type == "text")
-            new_sigs = _parse_signals(response_text)
+            batch_kuerzels = [c.get("kuerzel", "") for c in batch]
+            new_sigs = _parse_signals(response_text, batch_kuerzels)
             all_new_signals.extend(new_sigs)
             log.info("Batch %d/%d: %d Signale", batch_idx + 1, len(batches), len(new_sigs))
         except Exception as e:

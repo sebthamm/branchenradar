@@ -122,7 +122,7 @@ def _parse_signals(text, source_kuerzel):
             "category":    (item.get("category") or item.get("kategorie") or "Sonstiges").strip(),
             "tags":        item.get("tags", []),
             "date":        item.get("date") or today,
-            "source":      source_kuerzel,
+            "kuerzel":     source_kuerzel,
             "agent":       "pdf",
             "status":      "neu",
             "created_at":  today,
