@@ -36,6 +36,7 @@ STATUS_FILE      = os.path.join(DATA_DIR, "maja_status.json")
 INSIGHTS_FILE    = os.path.join(DATA_DIR, "maja_insights.json")
 DEAD_FEEDS_FILE  = os.path.join(DATA_DIR, "fletcher_dead_feeds.json")
 DEAD_SCRAPE_FILE = os.path.join(DATA_DIR, "frank_dead_scrapes.json")
+DEAD_PDFS_FILE   = os.path.join(DATA_DIR, "mats_dead_pdfs.json")
 
 BATCH_SIZE = 15
 
@@ -48,6 +49,7 @@ def _load_dead_endpoints():
     for path, key, ep_type in [
         (DEAD_FEEDS_FILE,  "dead_feeds",   "feed"),
         (DEAD_SCRAPE_FILE, "dead_scrapes", "scrape"),
+        (DEAD_PDFS_FILE,   "dead_pdfs",    "pdf"),
     ]:
         if not os.path.exists(path):
             continue

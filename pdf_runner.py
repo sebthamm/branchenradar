@@ -30,11 +30,14 @@ DATA_DIR     = BASE_DIR / "data"
 SOURCES_FILE = DATA_DIR / "sources.json"
 SIGNALS_FILE = DATA_DIR / "signals.json"
 SIGNALS_LOCK = DATA_DIR / "signals.json.lock"
-HISTORY_FILE = DATA_DIR / "mats_history.json"
-STATUS_FILE  = DATA_DIR / "mats_status.json"
-AGENT_CONFIGS = DATA_DIR / "agent_configs.json"
+HISTORY_FILE   = DATA_DIR / "mats_history.json"
+STATUS_FILE    = DATA_DIR / "mats_status.json"
+DEAD_PDFS_FILE = DATA_DIR / "mats_dead_pdfs.json"
+AGENT_CONFIGS  = DATA_DIR / "agent_configs.json"
 
 HISTORY_MAX = 50
+DEAD_PDF_THRESHOLD = 3
+PDF_STATE_FILE = DATA_DIR / "mats_pdf_state.json"
 
 logging.basicConfig(
     level=logging.INFO,
@@ -175,6 +178,9 @@ def run(dry_run=False):
     out_tokens_total = 0
     pdfs_fetched     = 0
     errors           = []
+    run_at_str       = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+
+    pdf_state = _load_json(PDF_STATE_FILE, {})
 
     for src, eps in pdf_srcs:
         kuerzel = src.get("kuerzel", "")
@@ -187,11 +193,24 @@ def run(dry_run=False):
         for ep in eps[:3]:  # Maximal 3 Endpoints pro Quelle
             url = ep.get("url", "")
             label = ep.get("label", "")
+            url_state = pdf_state.get(url, {
+                "consecutive_errors": 0, "first_error_at": None, "last_error": None,
+            })
 
             pdf_bytes = _fetch_pdf(url)
             if not pdf_bytes:
-                errors.append(f"{kuerzel}: PDF nicht abrufbar ({url[:60]})")
+                err_msg = "PDF nicht abrufbar"
+                errors.append(f"{kuerzel}: {err_msg} ({url[:60]})")
+                url_state["consecutive_errors"] = url_state.get("consecutive_errors", 0) + 1
+                url_state["last_error"]         = err_msg
+                url_state["last_error_at"]      = run_at_str
+                if not url_state.get("first_error_at"):
+                    url_state["first_error_at"] = run_at_str
+                pdf_state[url] = url_state
                 continue
+            url_state["consecutive_errors"] = 0
+            url_state["last_error"]         = None
+            pdf_state[url] = url_state
             pdfs_fetched += 1
 
             system_prompt = "\n\n".join(filter(None, [
@@ -254,6 +273,38 @@ def run(dry_run=False):
 
     duration_s = round(time.time() - t_start, 1)
     cost_usd   = round(in_tokens_total / 1_000_000 * 5.0 + out_tokens_total / 1_000_000 * 25.0, 4)
+
+    # State speichern und tote PDF-URLs dokumentieren
+    if not dry_run:
+        with open(PDF_STATE_FILE, "w", encoding="utf-8") as f:
+            json.dump(pdf_state, f, ensure_ascii=False, indent=2)
+
+    src_map = {s.get("kuerzel", "").upper(): s for s, _ in pdf_srcs}
+    dead_pdfs = []
+    for url, s in pdf_state.items():
+        if s.get("consecutive_errors", 0) >= DEAD_PDF_THRESHOLD:
+            k = next((k for k, src in src_map.items()
+                      if any(e.get("url") == url for e in src.get("endpoints", []))), "")
+            src = src_map.get(k, {})
+            dead_pdfs.append({
+                "url":               url,
+                "kuerzel":           src.get("kuerzel", k),
+                "source_name":       src.get("name", ""),
+                "source_url":        src.get("url", ""),
+                "consecutive_errors": s["consecutive_errors"],
+                "first_error_at":    s.get("first_error_at"),
+                "last_error_at":     s.get("last_error_at"),
+                "last_error":        s.get("last_error", ""),
+            })
+    dead_pdfs.sort(key=lambda x: x["consecutive_errors"], reverse=True)
+    if not dry_run:
+        with open(DEAD_PDFS_FILE, "w", encoding="utf-8") as f:
+            json.dump({
+                "generated_at": run_at_str,
+                "threshold":    DEAD_PDF_THRESHOLD,
+                "count":        len(dead_pdfs),
+                "dead_pdfs":    dead_pdfs,
+            }, f, ensure_ascii=False, indent=2)
 
     # Signale in signals.json schreiben
     if all_new_signals and not dry_run:
