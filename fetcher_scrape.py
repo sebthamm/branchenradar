@@ -15,10 +15,13 @@ except ImportError:
     requests = None
     BeautifulSoup = None
 
-DATA_DIR     = os.path.join(os.path.dirname(__file__), "data")
-SOURCES_FILE = os.path.join(DATA_DIR, "sources.json")
-STATE_FILE   = os.path.join(DATA_DIR, "fetcher_scrape_state.json")
-OUTPUT_FILE  = os.path.join(DATA_DIR, "fetcher_scrape_latest.json")
+DATA_DIR        = os.path.join(os.path.dirname(__file__), "data")
+SOURCES_FILE    = os.path.join(DATA_DIR, "sources.json")
+STATE_FILE      = os.path.join(DATA_DIR, "fetcher_scrape_state.json")
+OUTPUT_FILE     = os.path.join(DATA_DIR, "fetcher_scrape_latest.json")
+DEAD_SCRAPE_FILE = os.path.join(DATA_DIR, "frank_dead_scrapes.json")
+
+DEAD_SCRAPE_THRESHOLD = 3
 
 HEADERS = {"User-Agent": "Branchenradar-Frank/1.0"}
 TIMEOUT = 15
@@ -130,7 +133,10 @@ def run():
             url      = ep["url"]
             label    = ep.get("label", "")
             selector = ep.get("selector", "").strip() or None
-            src_state = state.get(url, {"known_urls": [], "last_fetched_at": None})
+            src_state = state.get(url, {
+                "known_urls": [], "last_fetched_at": None,
+                "consecutive_errors": 0, "first_error_at": None, "last_error": None,
+            })
 
             try:
                 resp = requests.get(url, headers=HEADERS, timeout=TIMEOUT)
@@ -142,8 +148,10 @@ def run():
 
                 for l in new_links:
                     known.add(l["url"])
-                src_state["known_urls"]      = list(known)[-500:]
-                src_state["last_fetched_at"] = run_at
+                src_state["known_urls"]         = list(known)[-500:]
+                src_state["last_fetched_at"]    = run_at
+                src_state["consecutive_errors"] = 0
+                src_state["last_error"]         = None
                 state[url] = src_state
 
                 receipt.append({
@@ -169,24 +177,60 @@ def run():
                     })
 
             except Exception as exc:
+                err_msg = str(exc)[:120]
+                src_state["consecutive_errors"] = src_state.get("consecutive_errors", 0) + 1
+                src_state["last_error"]         = err_msg
+                src_state["last_error_at"]      = run_at
+                if not src_state.get("first_error_at"):
+                    src_state["first_error_at"] = run_at
+                state[url] = src_state
                 receipt.append({
                     "kuerzel":     source.get("kuerzel", ""),
                     "source_name": source.get("name", ""),
                     "url":         url,
                     "label":       label,
                     "selector":    selector or "(heuristik)",
-                    "status":      f"fehler: {str(exc)[:120]}",
+                    "status":      f"fehler: {err_msg}",
                     "new_entries": 0,
                     "total":       0,
                 })
 
     _save_state(state)
 
+    # Dauerhaft fehlschlagende Scrape-URLs für Maja dokumentieren
+    dead_scrapes = []
+    for url, s in state.items():
+        if s.get("consecutive_errors", 0) >= DEAD_SCRAPE_THRESHOLD:
+            meta = next(
+                (src for src in scrape_sources
+                 if any(e.get("url") == url for e in src.get("endpoints", []))),
+                {}
+            )
+            dead_scrapes.append({
+                "url":               url,
+                "kuerzel":           meta.get("kuerzel", ""),
+                "source_name":       meta.get("name", ""),
+                "source_url":        meta.get("url", ""),
+                "consecutive_errors": s["consecutive_errors"],
+                "first_error_at":    s.get("first_error_at"),
+                "last_error_at":     s.get("last_error_at"),
+                "last_error":        s.get("last_error", ""),
+            })
+    dead_scrapes.sort(key=lambda x: x["consecutive_errors"], reverse=True)
+    with open(DEAD_SCRAPE_FILE, "w", encoding="utf-8") as f:
+        json.dump({
+            "generated_at": run_at,
+            "threshold":    DEAD_SCRAPE_THRESHOLD,
+            "count":        len(dead_scrapes),
+            "dead_scrapes": dead_scrapes,
+        }, f, ensure_ascii=False, indent=2)
+
     result = {
         "run_at":            run_at,
         "sources_checked":   len(receipt),
         "sources_ok":        sum(1 for r in receipt if r["status"] == "ok"),
         "sources_error":     sum(1 for r in receipt if r["status"] != "ok"),
+        "dead_scrapes":      len(dead_scrapes),
         "new_entries_total": len(candidates),
         "crawl_receipt":     receipt,
         "candidates":        candidates,
