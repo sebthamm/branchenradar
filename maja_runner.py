@@ -30,12 +30,43 @@ def _atomic_save(path, data):
         finally:
             fcntl.flock(lf, fcntl.LOCK_UN)
 
-DATA_DIR       = os.path.join(os.path.dirname(__file__), "data")
-SOURCES_FILE   = os.path.join(DATA_DIR, "sources.json")
-STATUS_FILE    = os.path.join(DATA_DIR, "maja_status.json")
-INSIGHTS_FILE  = os.path.join(DATA_DIR, "maja_insights.json")
+DATA_DIR         = os.path.join(os.path.dirname(__file__), "data")
+SOURCES_FILE     = os.path.join(DATA_DIR, "sources.json")
+STATUS_FILE      = os.path.join(DATA_DIR, "maja_status.json")
+INSIGHTS_FILE    = os.path.join(DATA_DIR, "maja_insights.json")
+DEAD_FEEDS_FILE  = os.path.join(DATA_DIR, "fletcher_dead_feeds.json")
+DEAD_SCRAPE_FILE = os.path.join(DATA_DIR, "frank_dead_scrapes.json")
 
 BATCH_SIZE = 15
+
+
+def _load_dead_endpoints():
+    """Lädt tote Feed- und Scrape-URLs aus den Crawler-Fehlerberichten.
+    Gibt ein Dict {kuerzel -> [{"url", "type", "last_error"}]} zurück."""
+    dead = {}
+
+    for path, key, ep_type in [
+        (DEAD_FEEDS_FILE,  "dead_feeds",   "feed"),
+        (DEAD_SCRAPE_FILE, "dead_scrapes", "scrape"),
+    ]:
+        if not os.path.exists(path):
+            continue
+        try:
+            with open(path, encoding="utf-8") as f:
+                data = json.load(f)
+            for entry in data.get(key, []):
+                k = entry.get("kuerzel", "").upper()
+                if not k:
+                    continue
+                dead.setdefault(k, []).append({
+                    "url":        entry.get("url", ""),
+                    "type":       ep_type,
+                    "last_error": entry.get("last_error", ""),
+                    "consecutive_errors": entry.get("consecutive_errors", 0),
+                })
+        except Exception:
+            pass
+    return dead
 
 # ── Helpers ───────────────────────────────────────────────────────────────────
 
@@ -153,8 +184,38 @@ def _parse_tsv_response(tsv_text):
         }
     return result
 
-def _build_prompt(persona, method, hint, output_format, sources_batch):
+def _build_dead_endpoints_section(sources_batch, dead_endpoints):
+    """Erstellt eine Prompt-Sektion mit toten Endpunkten für die Quellen im Batch."""
+    if not dead_endpoints:
+        return ""
+    lines = []
+    for src in sources_batch:
+        k = src.get("kuerzel", "").upper()
+        entries = dead_endpoints.get(k, [])
+        for e in entries:
+            lines.append(
+                f"- [{k}] {src.get('name', '')} | Typ: {e['type']} | "
+                f"URL: {e['url']} | Fehler: {e['last_error'][:80]} "
+                f"(seit {e['consecutive_errors']} Läufen)"
+            )
+    if not lines:
+        return ""
+    block = "\n".join(lines)
+    return f"""
+## Fehlerbericht: dauerhaft nicht erreichbare Endpunkte
+
+Die folgenden Endpunkte konnten bei den letzten Crawler-Läufen nicht abgerufen werden.
+Prüfe für jede betroffene Quelle, ob es eine aktualisierte URL gibt (z.B. geänderter
+Feed-Pfad, neue Domain), und trage sie als korrigierten Endpoint ein. Falls kein
+Ersatz gefunden wird, markiere den Endpoint mit "disabled: true" im Endpoints-Feld.
+
+{block}
+"""
+
+
+def _build_prompt(persona, method, hint, output_format, sources_batch, dead_endpoints=None):
     tsv_rows = "\n".join([_source_to_tsv_row(s) for s in sources_batch])
+    dead_section = _build_dead_endpoints_section(sources_batch, dead_endpoints or {})
     return f"""{persona}
 
 ## Methode
@@ -162,7 +223,7 @@ def _build_prompt(persona, method, hint, output_format, sources_batch):
 
 ## Globale Hinweise
 {hint}
-
+{dead_section}
 {output_format}
 
 ---
@@ -335,6 +396,7 @@ def run(agent_cfg, api_key, model="claude-haiku-4-5-20251001", from_idx=None, to
     cost_limit = float(agent_cfg.get("cost_limit_usd", 0) or 0)
 
     client = anthropic.Anthropic(api_key=api_key)
+    dead_endpoints = _load_dead_endpoints()
 
     batches        = [sources[i:i+BATCH_SIZE] for i in range(0, len(sources), BATCH_SIZE)]
     updated        = 0
@@ -351,7 +413,7 @@ def run(agent_cfg, api_key, model="claude-haiku-4-5-20251001", from_idx=None, to
             limit_hit = True
             break
 
-        prompt = _build_prompt(persona, method, hint, out_fmt, batch)
+        prompt = _build_prompt(persona, method, hint, out_fmt, batch, dead_endpoints)
         try:
             msg = client.messages.create(
                 model=model,
