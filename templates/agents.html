@@ -4105,10 +4105,12 @@ async function _loadAgentPerf(name) {
     // History table
     if (hist.length) {
       html += `<div style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.07em;color:var(--muted);margin-bottom:8px">Letzte Läufe</div>`;
+      const showSignals = ['mats','lena'].includes(name);
       html += `<div style="overflow-x:auto"><table style="width:100%;border-collapse:collapse;font-size:12px">
         <thead><tr style="background:var(--surface2);text-align:left">
           <th style="padding:6px 10px;border-bottom:1px solid var(--border)">Datum</th>
           <th style="padding:6px 10px;border-bottom:1px solid var(--border);text-align:right">Neue Einträge</th>
+          ${showSignals ? '<th style="padding:6px 10px;border-bottom:1px solid var(--border);text-align:right;color:var(--primary)">Signale</th>' : ''}
           <th style="padding:6px 10px;border-bottom:1px solid var(--border);text-align:right">Geprüft</th>
           <th style="padding:6px 10px;border-bottom:1px solid var(--border);text-align:right">Fehler</th>
           <th style="padding:6px 10px;border-bottom:1px solid var(--border);text-align:right">Dauer (MM:SS)</th>
@@ -4116,9 +4118,11 @@ async function _loadAgentPerf(name) {
           <th style="padding:6px 10px;border-bottom:1px solid var(--border);text-align:right">Kosten</th>
         </tr></thead><tbody>`;
       for (const row of hist) {
+        const signalVal = row.signals_new ?? row.new_entries_total ?? '—';
         html += `<tr style="border-bottom:1px solid var(--border)">
           <td style="padding:5px 10px">${(row.run_at||'').slice(0,16) || '—'}</td>
           <td style="padding:5px 10px;text-align:right">${row.new_entries_total ?? '—'}</td>
+          ${showSignals ? `<td style="padding:5px 10px;text-align:right;font-weight:600;color:var(--primary)">${signalVal}</td>` : ''}
           <td style="padding:5px 10px;text-align:right">${row.sources_checked ?? row.pdfs_checked ?? '—'}</td>
           <td style="padding:5px 10px;text-align:right">${row.sources_error ?? '—'}</td>
           <td style="padding:5px 10px;text-align:right;font-variant-numeric:tabular-nums">${row.duration_s!=null?fmtDur(row.duration_s):'—'}</td>
