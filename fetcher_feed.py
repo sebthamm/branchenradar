@@ -12,10 +12,14 @@ try:
 except ImportError:
     feedparser = None
 
-DATA_DIR    = os.path.join(os.path.dirname(__file__), "data")
-SOURCES_FILE = os.path.join(DATA_DIR, "sources.json")
-STATE_FILE   = os.path.join(DATA_DIR, "fetcher_feed_state.json")
-OUTPUT_FILE  = os.path.join(DATA_DIR, "fetcher_feed_latest.json")
+DATA_DIR      = os.path.join(os.path.dirname(__file__), "data")
+SOURCES_FILE  = os.path.join(DATA_DIR, "sources.json")
+STATE_FILE    = os.path.join(DATA_DIR, "fetcher_feed_state.json")
+OUTPUT_FILE   = os.path.join(DATA_DIR, "fetcher_feed_latest.json")
+DEAD_FEEDS_FILE = os.path.join(DATA_DIR, "fletcher_dead_feeds.json")
+
+# URLs die mindestens so oft hintereinander gefehlt haben gelten als "tot"
+DEAD_FEED_THRESHOLD = 3
 
 
 def _strip_html(text):
@@ -59,7 +63,10 @@ def run():
         for ep in feed_eps:
             url   = ep["url"]
             label = ep.get("label", "")
-            src_state = state.get(url, {"known_ids": [], "last_fetched_at": None})
+            src_state = state.get(url, {
+                "known_ids": [], "last_fetched_at": None,
+                "consecutive_errors": 0, "first_error_at": None, "last_error": None,
+            })
 
             try:
                 feed = feedparser.parse(
@@ -93,8 +100,10 @@ def run():
                     eid = e.get("id") or e.get("link", "")
                     if eid:
                         known.append(eid)
-                src_state["known_ids"]       = list(dict.fromkeys(known))[-500:]
-                src_state["last_fetched_at"] = run_at
+                src_state["known_ids"]         = list(dict.fromkeys(known))[-500:]
+                src_state["last_fetched_at"]   = run_at
+                src_state["consecutive_errors"] = 0
+                src_state["last_error"]         = None
                 state[url] = src_state
 
                 receipt.append({
@@ -129,23 +138,60 @@ def run():
                     })
 
             except Exception as exc:
+                err_msg = str(exc)[:120]
+                src_state["consecutive_errors"] = src_state.get("consecutive_errors", 0) + 1
+                src_state["last_error"]         = err_msg
+                src_state["last_error_at"]      = run_at
+                if not src_state.get("first_error_at"):
+                    src_state["first_error_at"] = run_at
+                state[url] = src_state
                 receipt.append({
                     "kuerzel":     source.get("kuerzel", ""),
                     "source_name": source.get("name", ""),
                     "url":         url,
                     "label":       label,
-                    "status":      f"fehler: {exc}",
+                    "status":      f"fehler: {err_msg}",
                     "new_entries": 0,
                     "total":       0,
                 })
 
     _save_state(state)
 
+    # Dauerhaft fehlschlagende Feeds für Maja dokumentieren
+    dead_feeds = []
+    for url, s in state.items():
+        if s.get("consecutive_errors", 0) >= DEAD_FEED_THRESHOLD:
+            # Quellinformationen aus sources.json anreichern
+            meta = next(
+                (src for src in feed_sources
+                 if any(e.get("url") == url for e in src.get("endpoints", []))),
+                {}
+            )
+            dead_feeds.append({
+                "url":               url,
+                "kuerzel":           meta.get("kuerzel", ""),
+                "source_name":       meta.get("name", ""),
+                "source_url":        meta.get("url", ""),
+                "consecutive_errors": s["consecutive_errors"],
+                "first_error_at":    s.get("first_error_at"),
+                "last_error_at":     s.get("last_error_at"),
+                "last_error":        s.get("last_error", ""),
+            })
+    dead_feeds.sort(key=lambda x: x["consecutive_errors"], reverse=True)
+    with open(DEAD_FEEDS_FILE, "w", encoding="utf-8") as f:
+        json.dump({
+            "generated_at": run_at,
+            "threshold":    DEAD_FEED_THRESHOLD,
+            "count":        len(dead_feeds),
+            "dead_feeds":   dead_feeds,
+        }, f, ensure_ascii=False, indent=2)
+
     result = {
         "run_at":            run_at,
         "sources_checked":   len(receipt),
         "sources_ok":        sum(1 for r in receipt if r["status"] == "ok"),
         "sources_error":     sum(1 for r in receipt if r["status"] != "ok"),
+        "dead_feeds":        len(dead_feeds),
         "new_entries_total": len(candidates),
         "crawl_receipt":     receipt,
         "candidates":        candidates,
