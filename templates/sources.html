@@ -75,18 +75,18 @@
   .sec-drop-item.checked::before { content: '✓'; font-size: 11px; color: var(--navy); }
   .sec-drop-item:not(.checked)::before { content: ''; display: inline-block; width: 11px; }
 
-  /* Rollen-Chips (gleiches Muster, andere Farbe) */
-  .rol-chip { background: rgba(107,68,168,.08); border-color: var(--s-develop); color: var(--s-develop); }
-  .rol-chip button { color: var(--s-develop); }
-  @media (prefers-color-scheme: dark) { .rol-chip { background: rgba(167,139,250,.12); border-color: #a78bfa; color: #a78bfa; } .rol-chip button { color: #a78bfa; } }
+  /* Rollen-Chips: gleiche Farbe wie Sekundärkategorien */
+  .rol-chip { background: rgba(27,48,80,.08); border-color: var(--navy); color: var(--navy); }
+  .rol-chip button { color: var(--navy); }
+  @media (prefers-color-scheme: dark) { .rol-chip { background: rgba(144,184,240,.12); border-color: #90b8f0; color: #90b8f0; } .rol-chip button { color: #90b8f0; } }
 
   /* Formular-Abschnitte */
   .src-section { margin-top: 14px; border-radius: 7px; padding: 12px 14px; }
   .src-section-label { font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: .09em; margin-bottom: 4px; }
   .src-section .src-row:first-of-type { padding-top: 6px; }
 
-  .src-section-meta { background: rgba(100,116,139,.06); border: 1px solid rgba(100,116,139,.14); }
-  .src-section-meta .src-section-label { color: #64748b; display:none; }
+  .src-section-meta { background: none; border: none; padding: 0; margin-top: 0; }
+  .src-section-meta .src-section-label { display: none; }
 
   .src-section-ep { background: rgba(46,123,170,.05); border: 1px solid rgba(46,123,170,.15); }
   .src-section-ep .src-section-label { color: var(--s-radar); }
