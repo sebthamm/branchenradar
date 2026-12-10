@@ -65,9 +65,19 @@ def _save_json_locked(path, lock_path, data):
             fcntl.flock(lf, fcntl.LOCK_UN)
 
 
-def _get_search_sources(sources):
-    """Quellen mit Such-/Login-Methode zurückgeben."""
-    return [s for s in sources if "search" in s.get("ingestion_methods", [])]
+def _get_search_sources(sources, dead_kuerzels=None):
+    """Quellen mit Such-/Login-Methode + Fallback für tote/fehlende Endpunkte."""
+    dead_kuerzels = dead_kuerzels or set()
+    result = []
+    for s in sources:
+        methods = s.get("ingestion_methods", [])
+        kuerzel = (s.get("kuerzel") or "").upper()
+        eps = s.get("endpoints", [])
+        if "search" in methods:
+            result.append(dict(s, _fallback=False))
+        elif (kuerzel in dead_kuerzels or not eps) and s.get("priority") in ("hoch", "mittel") and s.get("url"):
+            result.append(dict(s, _fallback=True))
+    return result
 
 
 def _source_summary(src):
@@ -87,6 +97,8 @@ def _source_summary(src):
     ]
     if eps_str:
         lines.append(f"Endpoints: {eps_str}")
+    if src.get("_fallback"):
+        lines.append("Hinweis: Kein funktionierender Scraper — bitte aktuelle Neuigkeiten dieser Quelle aus Allgemeinwissen und bekannten Themen ableiten")
     if hint:
         lines.append(f"Hinweis: {hint}")
     return "\n".join(lines)
@@ -118,7 +130,7 @@ def _parse_signals(text, default_source="search"):
             "category":    (item.get("category") or item.get("kategorie") or "Sonstiges").strip(),
             "tags":        item.get("tags", []),
             "date":        item.get("date") or today,
-            "source":      item.get("source") or default_source,
+            "kuerzel":     default_source,
             "agent":       "search",
             "status":      "neu",
             "created_at":  today,
@@ -145,9 +157,22 @@ def run(dry_run=False):
     model    = lena_cfg.get("model", "claude-opus-4-8")
 
     sources       = _load_json(SOURCES_FILE, [])
-    search_srcs   = _get_search_sources(sources)
+    # Tote Endpunkte laden für Fallback-Erweiterung
+    _dead_path = DATA_DIR / "frank_dead_scrapes.json"
+    dead_kuerzels = set()
+    try:
+        _dead_data = _load_json(_dead_path, {})
+        for _ep in _dead_data.get("dead_scrapes", []):
+            _k = (_ep.get("kuerzel") or "").strip().upper()
+            if _k:
+                dead_kuerzels.add(_k)
+    except Exception:
+        pass
+    search_srcs   = _get_search_sources(sources, dead_kuerzels)
+    fallback_count = sum(1 for s in search_srcs if s.get("_fallback"))
 
-    log.info("Starte Lena-Lauf: %d Such-Quellen gefunden", len(search_srcs))
+    log.info("Starte Lena-Lauf: %d Quellen gesamt (%d native Suche, %d Fallback tote/keine EPs)",
+             len(search_srcs), len(search_srcs) - fallback_count, fallback_count)
 
     if not search_srcs:
         log.info("Keine Such-Quellen — Lauf wird übersprungen")
@@ -218,6 +243,24 @@ def run(dry_run=False):
 
             response_text = "".join(b.text for b in msg.content if b.type == "text")
             new_sigs = _parse_signals(response_text, "search")
+            # kuerzel aus dem Modell-Output (source-Feld) korrekt setzen
+            for sig in new_sigs:
+                raw_src = (sig.get("kuerzel") or "").strip().upper()
+                if raw_src and raw_src != "SEARCH":
+                    sig["kuerzel"] = raw_src
+                else:
+                    # Versuche Kürzel über Quellenname im Batch zu matchen
+                    matched = False
+                    sig_title = sig.get("title", "").upper()
+                    for s in batch:
+                        sk = (s.get("kuerzel") or "").upper()
+                        sn = (s.get("name") or "").upper()
+                        if sk and (sk in sig_title or sn[:15].upper() in sig_title):
+                            sig["kuerzel"] = sk
+                            matched = True
+                            break
+                    if not matched and len(batch) == 1:
+                        sig["kuerzel"] = (batch[0].get("kuerzel") or "search").upper()
             all_new_signals.extend(new_sigs)
             log.info("Batch %d/%d: %d Signale extrahiert", batch_idx + 1, len(batches), len(new_sigs))
 
