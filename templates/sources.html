@@ -510,6 +510,10 @@
                   </div>
                 </div>
               </form>
+              <div id="src-signals-{{ uid }}" style="border-top:1px solid var(--border);padding:16px 20px">
+                <div style="font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);margin-bottom:10px">Signale (letzte 180 Tage)</div>
+                <div id="src-signals-body-{{ uid }}" data-kuerzel="{{ src.kuerzel or '' }}" style="font-size:12px;color:var(--faint);font-style:italic">Wird geladen…</div>
+              </div>
             </div>
           </td>
         </tr>
@@ -603,7 +607,41 @@ function toggleImportPanel() {
 
 function toggleEdit(uid) {
   const panel = document.getElementById('panel-edit-' + uid);
-  panel.classList.toggle('open');
+  const isOpen = panel.classList.toggle('open');
+  if (isOpen) loadSourceSignalsInline(uid);
+}
+
+async function loadSourceSignalsInline(uid) {
+  const body = document.getElementById('src-signals-body-' + uid);
+  if (!body || body.dataset.loaded) return;
+  body.dataset.loaded = '1';
+  const kuerzel = (body.dataset.kuerzel || '').toUpperCase();
+  if (!kuerzel) { body.innerHTML = '<span>Kein Kürzel gesetzt.</span>'; return; }
+  try {
+    const data = await fetch('/admin/source-signals/' + encodeURIComponent(kuerzel)).then(r => r.json());
+    const signals = data.signals || [];
+    if (!signals.length) {
+      body.innerHTML = '<span>Noch keine Signale in den letzten 180 Tagen.</span>';
+      return;
+    }
+    const catColor = { 'Regulierung':'#3b82f6','Markt':'#8b5cf6','Technologie':'#06b6d4','Personal':'#f59e0b','Sonstiges':'#6b7280' };
+    body.innerHTML = `<div style="margin-bottom:8px;color:var(--muted)">${signals.length} Signal${signals.length!==1?'e':''} gefunden</div>` +
+      signals.map(s => {
+        const cc = catColor[s.category] || '#6b7280';
+        return `<div style="border:1px solid var(--border);border-radius:6px;padding:9px 12px;margin-bottom:7px">
+          <div style="display:flex;align-items:center;gap:7px;margin-bottom:3px;flex-wrap:wrap">
+            <span style="font-size:10px;padding:1px 6px;border-radius:3px;background:${cc}22;color:${cc};font-weight:600">${s.category||'—'}</span>
+            <span style="font-size:11px;color:var(--muted)">${s.date||'—'}</span>
+            <span style="font-size:10px;color:var(--faint);margin-left:auto">${s.agent||''}</span>
+          </div>
+          <div style="font-weight:600;margin-bottom:2px">${s.title}</div>
+          ${s.summary ? `<div style="font-size:11px;color:var(--muted);line-height:1.5">${s.summary}</div>` : ''}
+          ${s.url ? `<a href="${s.url}" target="_blank" style="font-size:11px;color:var(--navy);word-break:break-all">${s.url}</a>` : ''}
+        </div>`;
+      }).join('');
+  } catch(e) {
+    body.innerHTML = '<span style="color:var(--s-action)">Fehler: ' + e.message + '</span>';
+  }
 }
 
 // ── Prompt builders ───────────────────────────────────────────────────────────
