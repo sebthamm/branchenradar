@@ -75,6 +75,37 @@
   .sec-drop-item.checked::before { content: '✓'; font-size: 11px; color: var(--navy); }
   .sec-drop-item:not(.checked)::before { content: ''; display: inline-block; width: 11px; }
 
+  /* Rollen-Chips (gleiches Muster, andere Farbe) */
+  .rol-chip { background: rgba(107,68,168,.08); border-color: var(--s-develop); color: var(--s-develop); }
+  .rol-chip button { color: var(--s-develop); }
+  @media (prefers-color-scheme: dark) { .rol-chip { background: rgba(167,139,250,.12); border-color: #a78bfa; color: #a78bfa; } .rol-chip button { color: #a78bfa; } }
+
+  /* Formular-Abschnitte */
+  .src-section { margin-top: 14px; border-radius: 7px; padding: 12px 14px; }
+  .src-section-label { font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: .09em; margin-bottom: 4px; }
+  .src-section .src-row:first-of-type { padding-top: 6px; }
+
+  .src-section-meta { background: rgba(100,116,139,.06); border: 1px solid rgba(100,116,139,.14); }
+  .src-section-meta .src-section-label { color: #64748b; display:none; }
+
+  .src-section-ep { background: rgba(46,123,170,.05); border: 1px solid rgba(46,123,170,.15); }
+  .src-section-ep .src-section-label { color: var(--s-radar); }
+  .src-section-ep .ep-row input, .src-section-ep .ep-row select { background: var(--surface); }
+
+  .src-section-cat { background: rgba(37,122,88,.04); border: 1px solid rgba(37,122,88,.13); }
+  .src-section-cat .src-section-label { color: var(--s-active); }
+
+  .src-section-ki { background: rgba(107,68,168,.04); border: 1px solid rgba(107,68,168,.13); }
+  .src-section-ki .src-section-label { color: var(--s-develop); }
+  .src-section-ki .src-col input, .src-section-ki .src-col select, .src-section-ki .src-col textarea { background: var(--surface); }
+
+  @media (prefers-color-scheme: dark) {
+    .src-section-meta { background: rgba(100,116,139,.1); border-color: rgba(100,116,139,.2); }
+    .src-section-ep  { background: rgba(46,123,170,.08); border-color: rgba(46,123,170,.2); }
+    .src-section-cat { background: rgba(37,122,88,.07);  border-color: rgba(37,122,88,.18); }
+    .src-section-ki  { background: rgba(107,68,168,.07); border-color: rgba(107,68,168,.2); }
+  }
+
   /* Endpoint rows */
   .ep-list { display: flex; flex-direction: column; gap: 6px; margin-bottom: 6px; }
   .ep-row { display: flex; gap: 6px; align-items: center; }
@@ -345,6 +376,7 @@
           <th>Ingestion</th>
           <th>Rollen</th>
           <th>Zugang</th>
+          <th style="text-align:right;white-space:nowrap" title="Signale letzte 180 Tage">∿ 180T</th>
           <th>URL</th>
           <th></th>
         </tr>
@@ -371,6 +403,14 @@
             {% else %}<span class="muted">—</span>{% endif %}
           </td>
           <td style="font-size:12px;color:var(--muted)">{{ src.zugang or '—' }}</td>
+          <td style="text-align:right;white-space:nowrap">
+            {% set sc = sig_counts.get((src.kuerzel or '').upper(), 0) %}
+            {% if sc > 0 %}
+              <span style="font-size:12px;font-weight:600;color:{% if sc >= 5 %}var(--s-active){% elif sc >= 1 %}var(--s-announced){% endif %}">{{ sc }}</span>
+            {% else %}
+              <span style="font-size:11px;color:var(--faint)">—</span>
+            {% endif %}
+          </td>
           <td>
             {% if src.url %}
               <a href="{{ src.url }}" target="_blank" class="url-link" title="{{ src.url }}" onclick="event.stopPropagation()">↗ Link</a>
@@ -390,7 +430,7 @@
 
         {# Expand: Edit #}
         <tr class="expand-row">
-          <td colspan="9">
+          <td colspan="10">
             <div class="expand-panel" id="panel-edit-{{ uid }}">
               <form method="post" action="{{ url_for('sources') }}">
                 <input type="hidden" name="action" value="edit">
@@ -425,169 +465,185 @@
                     </div>
                   </div>
 
-                  {# ── Zeile 3: Zugang | Erw. Aktualisierung | Priorität | Status ── #}
-                  <div class="src-row">
-                    <div class="src-col" style="flex:0 0 160px">
-                      <label>Zugang</label>
-                      <select name="zugang">
-                        <option value="">— wählen —</option>
-                        {% for z in source_zugang_options %}
-                        <option value="{{ z }}" {{ 'selected' if z == src.get('zugang','') else '' }}>{{ z }}</option>
-                        {% endfor %}
-                      </select>
-                    </div>
-                    <div class="src-col" style="flex:0 0 200px">
-                      <label>Erw. Aktualisierung</label>
-                      <select name="expected_update">
-                        <option value="">— wählen —</option>
-                        {% for u in source_update_options %}
-                        <option value="{{ u }}" {{ 'selected' if u == src.get('expected_update','') else '' }}>{{ u }}</option>
-                        {% endfor %}
-                      </select>
-                    </div>
-                    <div class="src-col" style="flex:0 0 140px">
-                      <label>Priorität</label>
-                      <select name="priority">
-                        {% for p in source_priorities %}
-                        <option value="{{ p }}" {{ 'selected' if p == src.priority else '' }}>{{ p | capitalize }}</option>
-                        {% endfor %}
-                      </select>
-                    </div>
-                    <div class="src-col" style="flex:0 0 140px">
-                      <label>Status</label>
-                      <input type="text" name="status" value="{{ src.status or '' }}">
+                  {# ══ Abschnitt: Einstellungen ══ #}
+                  <div class="src-section src-section-meta">
+                    <div class="src-row">
+                      <div class="src-col" style="flex:0 0 160px">
+                        <label>Zugang</label>
+                        <select name="zugang">
+                          <option value="">— wählen —</option>
+                          {% for z in source_zugang_options %}
+                          <option value="{{ z }}" {{ 'selected' if z == src.get('zugang','') else '' }}>{{ z }}</option>
+                          {% endfor %}
+                        </select>
+                      </div>
+                      <div class="src-col" style="flex:0 0 200px">
+                        <label>Erw. Aktualisierung</label>
+                        <select name="expected_update">
+                          <option value="">— wählen —</option>
+                          {% for u in source_update_options %}
+                          <option value="{{ u }}" {{ 'selected' if u == src.get('expected_update','') else '' }}>{{ u }}</option>
+                          {% endfor %}
+                        </select>
+                      </div>
+                      <div class="src-col" style="flex:0 0 140px">
+                        <label>Priorität</label>
+                        <select name="priority">
+                          {% for p in source_priorities %}
+                          <option value="{{ p }}" {{ 'selected' if p == src.priority else '' }}>{{ p | capitalize }}</option>
+                          {% endfor %}
+                        </select>
+                      </div>
+                      <div class="src-col" style="flex:0 0 140px">
+                        <label>Status</label>
+                        <input type="text" name="status" value="{{ src.status or '' }}">
+                      </div>
                     </div>
                   </div>
 
-                  {# ── Zeile 4: Endpunkte ── #}
-                  <div class="src-row">
-                    <div class="src-col src-col-full">
-                      <label>Endpunkte (URLs für Agenten)</label>
-                      <div class="ep-list" id="ep-list-{{ src.id }}">
-                        {% set eps = src.get('endpoints', []) %}
-                        {% for ep in eps %}
-                        <div class="ep-row">
-                          <input type="text" name="ep_{{ loop.index }}_url" value="{{ ep.url or '' }}" placeholder="https://..." style="flex:3">
-                          <select name="ep_{{ loop.index }}_agent" style="flex:1">
-                            <option value="">Agent</option>
-                            {% for key in ['scrape','feed','pdf','search'] %}
-                            <option value="{{ key }}" {{ 'selected' if ep.get('agent') == key else '' }}>{{ key }}</option>
-                            {% endfor %}
-                          </select>
-                          <input type="text" name="ep_{{ loop.index }}_label" value="{{ ep.label or '' }}" placeholder="Bezeichnung" style="flex:2">
-                          <input type="text" name="ep_{{ loop.index }}_selector" value="{{ ep.selector or '' }}" placeholder="CSS-Selektor (scrape)" style="flex:2">
-                          <button type="button" class="del-ep-btn" onclick="this.closest('.ep-row').remove()">×</button>
+                  {# ══ Abschnitt: Endpunkte ══ #}
+                  <div class="src-section src-section-ep">
+                    <div class="src-section-label">Endpunkte</div>
+                    <div class="src-row" style="padding-top:0">
+                      <div class="src-col src-col-full">
+                        <div class="ep-list" id="ep-list-{{ src.id }}">
+                          {% set eps = src.get('endpoints', []) %}
+                          {% for ep in eps %}
+                          <div class="ep-row">
+                            <input type="text" name="ep_{{ loop.index }}_url" value="{{ ep.url or '' }}" placeholder="https://..." style="flex:3">
+                            <select name="ep_{{ loop.index }}_agent" style="flex:1">
+                              <option value="">Agent</option>
+                              {% for key in ['scrape','feed','pdf','search'] %}
+                              <option value="{{ key }}" {{ 'selected' if ep.get('agent') == key else '' }}>{{ key }}</option>
+                              {% endfor %}
+                            </select>
+                            <input type="text" name="ep_{{ loop.index }}_label" value="{{ ep.label or '' }}" placeholder="Bezeichnung" style="flex:2">
+                            <input type="text" name="ep_{{ loop.index }}_selector" value="{{ ep.selector or '' }}" placeholder="CSS-Selektor (scrape)" style="flex:2">
+                            <button type="button" class="del-ep-btn" onclick="this.closest('.ep-row').remove()">×</button>
+                          </div>
+                          {% endfor %}
                         </div>
-                        {% endfor %}
-                        <div class="ep-row">
-                          <input type="text" name="ep_{{ (eps|length)+1 }}_url" placeholder="https://..." style="flex:3">
-                          <select name="ep_{{ (eps|length)+1 }}_agent" style="flex:1">
-                            <option value="">Agent</option>
-                            {% for key in ['scrape','feed','pdf','search'] %}
-                            <option value="{{ key }}">{{ key }}</option>
-                            {% endfor %}
-                          </select>
-                          <input type="text" name="ep_{{ (eps|length)+1 }}_label" placeholder="Bezeichnung" style="flex:2">
-                          <input type="text" name="ep_{{ (eps|length)+1 }}_selector" placeholder="CSS-Selektor (scrape)" style="flex:2">
+                        <button type="button" class="add-ep-btn" onclick="addEpRow('ep-list-{{ src.id }}', {{ (eps|length)+1 }})">+ Endpunkt</button>
+                      </div>
+                    </div>
+                  </div>
+
+                  {# ══ Abschnitt: Kategorien ══ #}
+                  <div class="src-section src-section-cat">
+                    <div class="src-section-label">Kategorisierung</div>
+
+                    {# Ingestion-Methoden #}
+                    <div class="src-row" style="padding-top:0">
+                      <div class="src-col src-col-full">
+                        <label>Ingestion-Methoden</label>
+                        {% set cur_ing = src.ingestion_methods if src.ingestion_methods is defined else [] %}
+                        <div class="multi-checks">
+                          {% for key, label, desc in source_ingestion_methods %}
+                          <label class="multi-check" title="{{ desc }}"><input type="checkbox" name="ingestion_methods" value="{{ key }}" {{ 'checked' if key in cur_ing else '' }}> {{ label }}</label>
+                          {% endfor %}
                         </div>
                       </div>
-                      <button type="button" class="add-ep-btn" onclick="addEpRow('ep-list-{{ src.id }}', {{ (eps|length)+2 }})">+ Endpunkt</button>
                     </div>
-                  </div>
 
-                  {# ── Zeile 5: Ingestion-Methoden ── #}
-                  <div class="src-row">
-                    <div class="src-col src-col-full">
-                      <label>Ingestion-Methoden</label>
-                      {% set cur_ing = src.ingestion_methods if src.ingestion_methods is defined else [] %}
-                      <div class="multi-checks">
-                        {% for key, label, desc in source_ingestion_methods %}
-                        <label class="multi-check" title="{{ desc }}"><input type="checkbox" name="ingestion_methods" value="{{ key }}" {{ 'checked' if key in cur_ing else '' }}> {{ label }}</label>
-                        {% endfor %}
+                    {# Primärkategorie | Sekundärkategorien #}
+                    <div class="src-row" style="align-items:flex-start">
+                      <div class="src-col" style="flex:0 0 220px">
+                        <label>Primärkategorie</label>
+                        {% set cur_pcat = src.primary_category if src.primary_category is defined else src.get('category','') %}
+                        <select name="primary_category">
+                          {% for cat in source_primary_categories %}
+                          <option value="{{ cat }}" {{ 'selected' if cat == cur_pcat else '' }}>{{ cat }}</option>
+                          {% endfor %}
+                        </select>
+                      </div>
+                      <div class="src-col src-col-grow">
+                        {% set cur_sec = src.secondary_categories if src.secondary_categories is defined else [] %}
+                        <label>
+                          Sekundärkategorien
+                          <span id="sec-count-{{ uid }}" style="font-weight:400;color:var(--muted);text-transform:none;letter-spacing:0">({{ cur_sec|length }})</span>
+                        </label>
+                        <div style="display:none" id="sec-hidden-{{ uid }}">
+                          {% for cat in source_secondary_categories %}
+                          <input type="checkbox" name="secondary_categories" value="{{ cat }}" id="sec-{{ uid }}-{{ loop.index }}" {{ 'checked' if cat in cur_sec else '' }}>
+                          {% endfor %}
+                        </div>
+                        <div class="sec-cat-display" id="sec-display-{{ uid }}">
+                          {% for cat in cur_sec %}
+                          <span class="sec-cat-chip" data-val="{{ cat }}">{{ cat }} <button type="button" onclick="secCatRemove('{{ uid }}','{{ cat }}')" tabindex="-1">×</button></span>
+                          {% endfor %}
+                          <div class="sec-cat-add-wrap" id="sec-add-{{ uid }}">
+                            <button type="button" class="sec-cat-add-btn" onclick="secCatToggleDropdown('{{ uid }}')">+</button>
+                            <div class="sec-cat-dropdown" id="sec-drop-{{ uid }}">
+                              {% for cat in source_secondary_categories %}
+                              <label class="sec-drop-item {{ 'checked' if cat in cur_sec else '' }}" id="sec-drop-{{ uid }}-{{ loop.index }}" onclick="secCatToggle('{{ uid }}','{{ cat }}',{{ loop.index }},this)"><span>{{ cat }}</span></label>
+                              {% endfor %}
+                            </div>
+                          </div>
+                        </div>
                       </div>
                     </div>
-                  </div>
 
-                  {# ── Zeile 6: Primärkategorie | Sekundärkategorien ── #}
-                  <div class="src-row" style="align-items:flex-start">
-                    <div class="src-col" style="flex:0 0 220px">
-                      <label>Primärkategorie</label>
-                      {% set cur_pcat = src.primary_category if src.primary_category is defined else src.get('category','') %}
-                      <select name="primary_category">
-                        {% for cat in source_primary_categories %}
-                        <option value="{{ cat }}" {{ 'selected' if cat == cur_pcat else '' }}>{{ cat }}</option>
-                        {% endfor %}
-                      </select>
-                    </div>
-                    <div class="src-col src-col-grow">
-                      {% set cur_sec = src.secondary_categories if src.secondary_categories is defined else [] %}
-                      <label>
-                        Sekundärkategorien
-                        <span class="sec-cat-count" id="sec-count-{{ uid }}" style="font-weight:400;color:var(--muted);text-transform:none;letter-spacing:0">({{ cur_sec|length }})</span>
-                      </label>
-                      {# Hidden checkboxes for form submission #}
-                      <div style="display:none" id="sec-hidden-{{ uid }}">
-                        {% for cat in source_secondary_categories %}
-                        <input type="checkbox" name="secondary_categories" value="{{ cat }}" id="sec-{{ uid }}-{{ loop.index }}" {{ 'checked' if cat in cur_sec else '' }}>
-                        {% endfor %}
+                    {# Relevante Rollen #}
+                    <div class="src-row" style="align-items:flex-start">
+                      <div class="src-col" style="flex:0 0 220px">
+                        {# spacer, aligns with primärkategorie above #}
                       </div>
-                      {# Visible: selected chips + add button #}
-                      <div class="sec-cat-display" id="sec-display-{{ uid }}">
-                        {% for cat in cur_sec %}
-                        <span class="sec-cat-chip" data-val="{{ cat }}">{{ cat }} <button type="button" onclick="secCatRemove('{{ uid }}','{{ cat }}')" tabindex="-1">×</button></span>
-                        {% endfor %}
-                        <div class="sec-cat-add-wrap" id="sec-add-{{ uid }}">
-                          <button type="button" class="sec-cat-add-btn" onclick="secCatToggleDropdown('{{ uid }}')">+</button>
-                          <div class="sec-cat-dropdown" id="sec-drop-{{ uid }}">
-                            {% for cat in source_secondary_categories %}
-                            <label class="sec-drop-item {{ 'checked' if cat in cur_sec else '' }}" id="sec-drop-{{ uid }}-{{ loop.index }}" onclick="secCatToggle('{{ uid }}','{{ cat }}',{{ loop.index }},this)">
-                              <span>{{ cat }}</span>
-                            </label>
-                            {% endfor %}
+                      <div class="src-col src-col-grow">
+                        {% set cur_roles = src.relevant_roles if src.relevant_roles is defined else [] %}
+                        <label>
+                          Relevante Rollen
+                          <span id="rol-count-{{ uid }}" style="font-weight:400;color:var(--muted);text-transform:none;letter-spacing:0">({{ cur_roles|length }})</span>
+                        </label>
+                        <div style="display:none" id="rol-hidden-{{ uid }}">
+                          {% for role in source_relevant_roles %}
+                          <input type="checkbox" name="relevant_roles" value="{{ role }}" id="rol-{{ uid }}-{{ loop.index }}" {{ 'checked' if role in cur_roles else '' }}>
+                          {% endfor %}
+                        </div>
+                        <div class="sec-cat-display" id="rol-display-{{ uid }}">
+                          {% for role in cur_roles %}
+                          <span class="sec-cat-chip rol-chip" data-val="{{ role }}">{{ role }} <button type="button" onclick="rolRemove('{{ uid }}','{{ role }}')" tabindex="-1">×</button></span>
+                          {% endfor %}
+                          <div class="sec-cat-add-wrap" id="rol-add-{{ uid }}">
+                            <button type="button" class="sec-cat-add-btn" onclick="rolToggleDropdown('{{ uid }}')">+</button>
+                            <div class="sec-cat-dropdown" id="rol-drop-{{ uid }}">
+                              {% for role in source_relevant_roles %}
+                              <label class="sec-drop-item {{ 'checked' if role in cur_roles else '' }}" id="rol-drop-{{ uid }}-{{ loop.index }}" onclick="rolToggle('{{ uid }}','{{ role }}',{{ loop.index }},this)"><span>{{ role }}</span></label>
+                              {% endfor %}
+                            </div>
                           </div>
                         </div>
                       </div>
                     </div>
                   </div>
 
-                  {# ── Zeile 7: Relevante Rollen ── #}
-                  <div class="src-row">
-                    <div class="src-col src-col-full">
-                      <label>Relevante Rollen</label>
-                      {% set cur_roles = src.relevant_roles if src.relevant_roles is defined else [] %}
-                      <div class="multi-checks">
-                        {% for role in source_relevant_roles %}
-                        <label class="multi-check"><input type="checkbox" name="relevant_roles" value="{{ role }}" {{ 'checked' if role in cur_roles else '' }}> {{ role }}</label>
-                        {% endfor %}
+                  {# ══ Abschnitt: KI-Hinweise ══ #}
+                  <div class="src-section src-section-ki">
+                    <div class="src-section-label">KI-Hinweise</div>
+                    <div class="src-row" style="align-items:flex-start;padding-top:0">
+                      <div class="src-col src-col-grow">
+                        <label>Allgemein</label>
+                        <textarea name="notes" style="min-height:70px">{{ src.notes or '' }}</textarea>
                       </div>
-                    </div>
-                  </div>
-
-                  {# ── Zeile 8: KI-Hinweis + Agenten-Hinweise ── #}
-                  <div class="src-row" style="align-items:flex-start">
-                    <div class="src-col src-col-grow">
-                      <label>Allgemeine Hinweise für die KI</label>
-                      <textarea name="notes" style="min-height:70px">{{ src.notes or '' }}</textarea>
-                    </div>
-                    <div class="src-col" style="flex:0 0 220px">
-                      <label>Agenten-Hinweis 1</label>
-                      <select name="agent_hint_1_agent" style="margin-bottom:5px">
-                        <option value="">— Agent —</option>
-                        {% for key, label, _ in source_ingestion_methods %}
-                        <option value="{{ key }}" {{ 'selected' if src.get('agent_hints', [{}])[0].get('agent','') == key else '' }}>{{ label }}</option>
-                        {% endfor %}
-                      </select>
-                      <textarea name="agent_hint_1_text" placeholder="Hinweis…" style="min-height:55px">{{ src.get('agent_hints', [{},''])[0].get('text','') if src.get('agent_hints') else '' }}</textarea>
-                    </div>
-                    <div class="src-col" style="flex:0 0 220px">
-                      <label>Agenten-Hinweis 2</label>
-                      <select name="agent_hint_2_agent" style="margin-bottom:5px">
-                        <option value="">— Agent —</option>
-                        {% for key, label, _ in source_ingestion_methods %}
-                        <option value="{{ key }}" {{ 'selected' if src.get('agent_hints') and src.get('agent_hints')|length > 1 and src.get('agent_hints')[1].get('agent','') == key else '' }}>{{ label }}</option>
-                        {% endfor %}
-                      </select>
-                      <textarea name="agent_hint_2_text" placeholder="Hinweis…" style="min-height:55px">{{ src.get('agent_hints', [{},{}])[1].get('text','') if src.get('agent_hints') and src.get('agent_hints')|length > 1 else '' }}</textarea>
+                      <div class="src-col" style="flex:0 0 210px">
+                        <label>Agenten-Hinweis 1</label>
+                        <select name="agent_hint_1_agent" style="margin-bottom:5px">
+                          <option value="">— Agent —</option>
+                          {% for key, label, _ in source_ingestion_methods %}
+                          <option value="{{ key }}" {{ 'selected' if src.get('agent_hints', [{}])[0].get('agent','') == key else '' }}>{{ label }}</option>
+                          {% endfor %}
+                        </select>
+                        <textarea name="agent_hint_1_text" placeholder="Hinweis…" style="min-height:55px">{{ src.get('agent_hints', [{},''])[0].get('text','') if src.get('agent_hints') else '' }}</textarea>
+                      </div>
+                      <div class="src-col" style="flex:0 0 210px">
+                        <label>Agenten-Hinweis 2</label>
+                        <select name="agent_hint_2_agent" style="margin-bottom:5px">
+                          <option value="">— Agent —</option>
+                          {% for key, label, _ in source_ingestion_methods %}
+                          <option value="{{ key }}" {{ 'selected' if src.get('agent_hints') and src.get('agent_hints')|length > 1 and src.get('agent_hints')[1].get('agent','') == key else '' }}>{{ label }}</option>
+                          {% endfor %}
+                        </select>
+                        <textarea name="agent_hint_2_text" placeholder="Hinweis…" style="min-height:55px">{{ src.get('agent_hints', [{},{}])[1].get('text','') if src.get('agent_hints') and src.get('agent_hints')|length > 1 else '' }}</textarea>
+                      </div>
                     </div>
                   </div>
 
@@ -605,7 +661,7 @@
           </td>
         </tr>
         {% else %}
-        <tr class="empty-row"><td colspan="10">Noch keine Quellen angelegt. <button class="btn btn-secondary btn-sm" onclick="toggleNewPanel()" style="margin-left:8px">Erste Quelle anlegen</button></td></tr>
+        <tr class="empty-row"><td colspan="11">Noch keine Quellen angelegt. <button class="btn btn-secondary btn-sm" onclick="toggleNewPanel()" style="margin-left:8px">Erste Quelle anlegen</button></td></tr>
         {% endfor %}
       </tbody>
     </table>
@@ -734,6 +790,47 @@ function _secCatRefresh(uid) {
     chip.dataset.val = val;
     chip.innerHTML = val + ' <button type="button" tabindex="-1">×</button>';
     chip.querySelector('button').onclick = () => secCatRemove(uid, val);
+    display.appendChild(chip);
+  });
+  display.appendChild(addWrap);
+}
+
+function rolToggleDropdown(uid) {
+  const drop = document.getElementById('rol-drop-' + uid);
+  drop.classList.toggle('open');
+  if (drop.classList.contains('open')) {
+    const close = e => { if (!drop.closest('.sec-cat-add-wrap').contains(e.target)) { drop.classList.remove('open'); document.removeEventListener('click', close); } };
+    setTimeout(() => document.addEventListener('click', close), 0);
+  }
+}
+
+function rolToggle(uid, val, idx, el) {
+  const cb = document.getElementById('rol-' + uid + '-' + idx);
+  cb.checked = !cb.checked;
+  el.classList.toggle('checked', cb.checked);
+  _rolRefresh(uid);
+}
+
+function rolRemove(uid, val) {
+  document.getElementById('rol-hidden-' + uid).querySelectorAll('input').forEach(cb => { if (cb.value === val) cb.checked = false; });
+  document.querySelectorAll('#rol-drop-' + uid + ' .sec-drop-item').forEach(el => { if (el.querySelector('span').textContent.trim() === val) el.classList.remove('checked'); });
+  _rolRefresh(uid);
+}
+
+function _rolRefresh(uid) {
+  const hidden = document.getElementById('rol-hidden-' + uid);
+  const display = document.getElementById('rol-display-' + uid);
+  const countEl = document.getElementById('rol-count-' + uid);
+  const checked = Array.from(hidden.querySelectorAll('input:checked')).map(cb => cb.value);
+  if (countEl) countEl.textContent = '(' + checked.length + ')';
+  const addWrap = document.getElementById('rol-add-' + uid);
+  display.innerHTML = '';
+  checked.forEach(val => {
+    const chip = document.createElement('span');
+    chip.className = 'sec-cat-chip rol-chip';
+    chip.dataset.val = val;
+    chip.innerHTML = val + ' <button type="button" tabindex="-1">×</button>';
+    chip.querySelector('button').onclick = () => rolRemove(uid, val);
     display.appendChild(chip);
   });
   display.appendChild(addWrap);
