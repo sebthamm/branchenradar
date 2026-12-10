@@ -385,7 +385,12 @@
         {% set uid = src.id | replace('-','_') %}
         <tr onclick="toggleEdit('{{ uid }}')" style="cursor:pointer" title="Klicken zum Auf-/Zuklappen">
           <td style="font-size:11px;color:var(--faint);text-align:right;padding-right:6px;white-space:nowrap;min-width:28px">{{ loop.index }}</td>
-          <td style="font-size:12px;font-weight:600;color:var(--muted);white-space:nowrap">{{ src.kuerzel or '—' }}</td>
+          <td style="font-size:12px;font-weight:600;color:var(--muted);white-space:nowrap">
+            {{ src.kuerzel or '—' }}
+            {% if dead_eps.get((src.kuerzel or '').upper()) %}
+              <span title="{{ dead_eps[(src.kuerzel or '').upper()]|length }} toter Endpunkt/e" style="display:inline-block;width:7px;height:7px;border-radius:50%;background:#e74c3c;margin-left:4px;vertical-align:middle"></span>
+            {% endif %}
+          </td>
           <td style="font-weight:500;min-width:160px">{{ src.name }}</td>
           <td style="font-size:12px;color:var(--muted);white-space:nowrap">{{ src.primary_category or src.get('category','') or '—' }}</td>
           <td><span class="badge p-{{ src.priority }}">{{ src.priority }}</span></td>
@@ -648,6 +653,18 @@
                   </div>
                 </div>
               </form>
+              {% set src_dead = dead_eps.get((src.kuerzel or '').upper(), []) %}
+              {% if src_dead %}
+              <div style="border-top:1px solid var(--border);padding:14px 20px;background:rgba(231,76,60,.04)">
+                <div style="font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.06em;color:#c0392b;margin-bottom:8px">⚠ Tote Endpunkte ({{ src_dead|length }})</div>
+                {% for ep in src_dead %}
+                <div style="margin-bottom:6px;font-size:12px">
+                  <div style="font-weight:500;color:var(--text);word-break:break-all">{{ ep.url }}</div>
+                  <div style="color:var(--muted);margin-top:2px">{{ ep.errors }}× Fehler · {{ ep.last_error[:80] if ep.last_error else '—' }}</div>
+                </div>
+                {% endfor %}
+              </div>
+              {% endif %}
               <div id="src-signals-{{ uid }}" style="border-top:1px solid var(--border);padding:16px 20px">
                 <div style="font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);margin-bottom:10px">Signale (letzte 180 Tage)</div>
                 <div id="src-signals-body-{{ uid }}" data-kuerzel="{{ src.kuerzel or '' }}" style="font-size:12px;color:var(--faint);font-style:italic">Wird geladen…</div>
