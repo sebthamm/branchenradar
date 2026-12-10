@@ -373,10 +373,9 @@
           <th>Name</th>
           <th>Primärkategorie</th>
           <th>Prio</th>
-          <th>Ingestion</th>
-          <th>Rollen</th>
           <th>Zugang</th>
-          <th style="text-align:right;white-space:nowrap" title="Signale letzte 180 Tage">∿ 180T</th>
+          <th style="text-align:right;white-space:nowrap" title="Signale letzte 30 Tage">30T</th>
+          <th style="text-align:right;white-space:nowrap" title="Signale letzte 180 Tage">180T</th>
           <th>URL</th>
           <th></th>
         </tr>
@@ -390,23 +389,19 @@
           <td style="font-weight:500;min-width:160px">{{ src.name }}</td>
           <td style="font-size:12px;color:var(--muted);white-space:nowrap">{{ src.primary_category or src.get('category','') or '—' }}</td>
           <td><span class="badge p-{{ src.priority }}">{{ src.priority }}</span></td>
-          <td>
-            {% set methods = src.ingestion_methods if src.ingestion_methods is defined else [] %}
-            <div class="ingestion-chips">
-              {% for m in methods %}<span class="chip chip-{{ m }}">{{ m }}</span>{% else %}<span class="muted">—</span>{% endfor %}
-            </div>
-          </td>
-          <td style="max-width:140px">
-            {% set roles = src.relevant_roles if src.relevant_roles is defined else [] %}
-            {% if roles %}
-              <div class="tag-list">{% for r in roles[:3] %}<span class="tag">{{ r }}</span>{% endfor %}{% if roles|length > 3 %}<span class="tag">+{{ roles|length - 3 }}</span>{% endif %}</div>
-            {% else %}<span class="muted">—</span>{% endif %}
-          </td>
           <td style="font-size:12px;color:var(--muted)">{{ src.zugang or '—' }}</td>
           <td style="text-align:right;white-space:nowrap">
-            {% set sc = sig_counts.get((src.kuerzel or '').upper(), 0) %}
-            {% if sc > 0 %}
-              <span style="font-size:12px;font-weight:600;color:{% if sc >= 5 %}var(--s-active){% elif sc >= 1 %}var(--s-announced){% endif %}">{{ sc }}</span>
+            {% set sc30 = sig_counts_30.get((src.kuerzel or '').upper(), 0) %}
+            {% if sc30 > 0 %}
+              <span style="font-size:12px;font-weight:600;color:{% if sc30 >= 3 %}var(--s-active){% else %}var(--s-announced){% endif %}">{{ sc30 }}</span>
+            {% else %}
+              <span style="font-size:11px;color:var(--faint)">—</span>
+            {% endif %}
+          </td>
+          <td style="text-align:right;white-space:nowrap">
+            {% set sc180 = sig_counts.get((src.kuerzel or '').upper(), 0) %}
+            {% if sc180 > 0 %}
+              <span style="font-size:12px;font-weight:600;color:{% if sc180 >= 5 %}var(--s-active){% else %}var(--s-announced){% endif %}">{{ sc180 }}</span>
             {% else %}
               <span style="font-size:11px;color:var(--faint)">—</span>
             {% endif %}
