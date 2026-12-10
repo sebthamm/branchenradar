@@ -155,6 +155,7 @@ def run(dry_run=False):
     method   = lena_cfg.get("method", "")
     hint     = lena_cfg.get("hint", "")
     model    = lena_cfg.get("model", "claude-opus-4-8")
+    max_cost = lena_cfg.get("cost_limit_usd", lena_cfg.get("max_cost_usd", 1.0))
 
     sources       = _load_json(SOURCES_FILE, [])
     # Tote Endpunkte laden für Fallback-Erweiterung
@@ -263,6 +264,11 @@ def run(dry_run=False):
                         sig["kuerzel"] = (batch[0].get("kuerzel") or "search").upper()
             all_new_signals.extend(new_sigs)
             log.info("Batch %d/%d: %d Signale extrahiert", batch_idx + 1, len(batches), len(new_sigs))
+
+            current_cost = round(in_tokens_total / 1_000_000 * 5.0 + out_tokens_total / 1_000_000 * 25.0, 4)
+            if current_cost >= max_cost:
+                log.warning("Kostenlimit erreicht (%.3f$ >= %.2f$) — Lauf wird abgebrochen", current_cost, max_cost)
+                break
 
         except Exception as e:
             errors.append(f"Batch {batch_idx + 1}: {str(e)[:80]}")
