@@ -1188,6 +1188,29 @@ def logout():
     return redirect(url_for("dashboard"))
 
 
+# ── Zeitraum-Präferenz speichern ──────────────────────────────────────────────
+
+@app.route("/set-zeitraum", methods=["POST"])
+@login_required
+def set_zeitraum():
+    tage = request.form.get("tage", "180")
+    try:
+        tage = int(tage)
+    except ValueError:
+        tage = 180
+    if tage not in [30, 90, 180, 365]:
+        tage = 180
+    entity_id = session.get("view_as_entity_id") or session.get("entity_id")
+    if entity_id:
+        entities = load_entities()
+        for e in entities:
+            if e["id"] == entity_id:
+                e["signal_zeitraum_tage"] = tage
+                break
+        save_entities(entities)
+    return redirect(url_for("dashboard"))
+
+
 # ── Public dashboard ──────────────────────────────────────────────────────────
 
 @app.route("/signal/<sig_id>/set-prio", methods=["POST"])
@@ -1457,16 +1480,22 @@ def dashboard():
                     signals = [s for s in signals
                                if _signal_relevant_fachrichtung(s, fach)]
 
-    # Altersfilter: Signale älter als 12 Monate ausblenden (außer dauerhaft=true)
+    # Altersfilter: nutzergesteuert (Standard 12 Monate), außer dauerhaft=true
+    _zeitraum_tage = 365
+    if role != "superadmin" and entity_id:
+        _entity_z = get_entity(entity_id)
+        if _entity_z:
+            _zeitraum_tage = _entity_z.get("signal_zeitraum_tage", 365)
+    _zeitraum_months = round(_zeitraum_tage / 30)
     if role != "superadmin":
         if _show_all:
             for i, s in enumerate(signals):
-                if not _signal_within_age_limit(s):
+                if not _signal_within_age_limit(s, months=_zeitraum_months):
                     sc = _copy_pre.copy(s)
                     sc["_gefiltert_grund"] = sc.get("_gefiltert_grund", []) + ["Alter"]
                     signals[i] = sc
         else:
-            signals = [s for s in signals if _signal_within_age_limit(s)]
+            signals = [s for s in signals if _signal_within_age_limit(s, months=_zeitraum_months)]
 
     # Bundesland-Filter: Signale mit bundeslaender=[] sind bundesweit (immer sichtbar).
     # Signale mit Codes sind nur sichtbar, wenn die Entity im gleichen Bundesland ist.
@@ -1585,6 +1614,7 @@ def dashboard():
         aufwand_labels=AUFWAND_LABELS,
         sections=visible_sections, sec_map=sec_map, sec_counts=sec_counts,
         show_all=_show_all,
+        zeitraum_tage=_zeitraum_tage if role != "superadmin" else 365,
         now=datetime.now().strftime("%d. %B %Y, %H:%M"),
         total=len(signals),
     )
@@ -2916,6 +2946,76 @@ def _load_history(path, limit=50, dedup=False):
                 result.append(entry)
         return result[:limit]
     return data[:limit]
+
+
+@app.route("/admin/source-perf")
+@role_required("superadmin")
+def source_perf():
+    from collections import Counter
+    from datetime import date, timedelta
+    signals = load_signals()
+    sources = _load(SOURCES_FILE, [])
+    cutoff_90 = (date.today() - timedelta(days=90)).isoformat()
+    cutoff_30 = (date.today() - timedelta(days=30)).isoformat()
+    cutoff_7  = (date.today() - timedelta(days=7)).isoformat()
+    counts_90 = Counter()
+    counts_30 = Counter()
+    counts_7  = Counter()
+    latest    = {}
+    for sig in signals:
+        k = (sig.get("kuerzel") or sig.get("source") or "").strip().upper()
+        if not k:
+            continue
+        d = sig.get("date") or sig.get("created_at") or ""
+        if d >= cutoff_90:
+            counts_90[k] += 1
+        if d >= cutoff_30:
+            counts_30[k] += 1
+        if d >= cutoff_7:
+            counts_7[k] += 1
+        if not latest.get(k) or d > latest.get(k, ""):
+            latest[k] = d
+    result = []
+    for s in sources:
+        k = (s.get("kuerzel") or "").upper()
+        result.append({
+            "kuerzel":    k,
+            "name":       s.get("name", ""),
+            "priority":   s.get("priority", ""),
+            "methods":    s.get("ingestion_methods") or [],
+            "ep_count":   len(s.get("endpoints") or []),
+            "signals_90": counts_90.get(k, 0),
+            "signals_30": counts_30.get(k, 0),
+            "signals_7":  counts_7.get(k, 0),
+            "last_signal": latest.get(k, ""),
+        })
+    result.sort(key=lambda x: -x["signals_90"])
+    return jsonify({"sources": result, "total_signals": len(signals)})
+
+
+@app.route("/admin/source-signals/<kuerzel>")
+@role_required("superadmin")
+def source_signals(kuerzel):
+    from datetime import date, timedelta
+    signals = load_signals()
+    k = kuerzel.upper()
+    cutoff = (date.today() - timedelta(days=180)).isoformat()
+    matched = [
+        {
+            "id":       s["id"],
+            "title":    s.get("title", ""),
+            "summary":  s.get("summary", ""),
+            "category": s.get("category", ""),
+            "date":     s.get("date", ""),
+            "agent":    s.get("agent", ""),
+            "url":      s.get("url", ""),
+        }
+        for s in signals
+        if (s.get("kuerzel") or s.get("source") or "").strip().upper() == k
+        and (s.get("date") or "") >= cutoff
+    ]
+    matched.sort(key=lambda x: x["date"], reverse=True)
+    return jsonify({"kuerzel": k, "signals": matched[:50]})
 
 @app.route("/admin/sol/history")
 @role_required("superadmin")
@@ -6292,8 +6392,42 @@ def sources():
     sources_list = load_sources()
     hints = cfg.get("source_prompt_hints", "")
     source_output_format = cfg.get("source_output_format", default_output_fmt)
+    from datetime import date, timedelta
+    from collections import Counter
+    _today = date.today()
+    cutoff_180 = (_today - timedelta(days=180)).isoformat()
+    cutoff_30  = (_today - timedelta(days=30)).isoformat()
+    _sigs = load_signals()
+    sig_counts = Counter()
+    sig_counts_30 = Counter()
+    for s in _sigs:
+        k = (s.get("kuerzel") or s.get("source") or "").strip().upper()
+        d = s.get("date") or s.get("created_at") or ""
+        if k and d >= cutoff_180:
+            sig_counts[k] += 1
+        if k and d >= cutoff_30:
+            sig_counts_30[k] += 1
+    # Dead endpoints per kuerzel
+    dead_eps = {}
+    try:
+        import os as _os
+        _dead_path = _os.path.join(DATA_DIR, "frank_dead_scrapes.json")
+        if _os.path.exists(_dead_path):
+            with open(_dead_path) as _f:
+                _dead_data = json.load(_f)
+            for _ep in _dead_data.get("dead_scrapes", []):
+                _k = (_ep.get("kuerzel") or "").strip().upper()
+                if _k:
+                    dead_eps.setdefault(_k, []).append({
+                        "url": _ep.get("url",""),
+                        "errors": _ep.get("consecutive_errors", 0),
+                        "last_error": _ep.get("last_error",""),
+                    })
+    except Exception:
+        pass
     return render_template("sources.html",
         sources=sources_list, hints=hints,
+        sig_counts=sig_counts, sig_counts_30=sig_counts_30, dead_eps=dead_eps,
         source_output_format=source_output_format,
         source_primary_categories=SOURCE_PRIMARY_CATEGORIES,
         source_secondary_categories=SOURCE_SECONDARY_CATEGORIES,

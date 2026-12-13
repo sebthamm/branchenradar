@@ -805,6 +805,24 @@
       <div class="ctrl-dropdown" id="toolbar-filter-dropdown"></div>
     </div>
 
+    {# Zeitraum (Desktop Toolbar) #}
+    <div class="ctrl-wrap" id="toolbar-zeitraum-wrap">
+      <form method="post" action="/set-zeitraum" id="zeitraum-form" style="display:none"></form>
+      <button class="ctrl-btn" id="toolbar-zeitraum-btn" onclick="toggleZeitraumDropdown(event)">
+        <svg width="13" height="13" viewBox="0 0 13 13" fill="none"><rect x="1" y="2" width="11" height="10" rx="1.5" stroke="currentColor" stroke-width="1.4"/><path d="M1 5.5h11M4.5 1v2.5M8.5 1v2.5" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg>
+        {% if zeitraum_tage == 30 %}30 Tage{% elif zeitraum_tage == 90 %}90 Tage{% elif zeitraum_tage == 180 %}6 Monate{% else %}12 Monate{% endif %}
+        <span class="ctrl-chevron">▼</span>
+      </button>
+      <div class="ctrl-dropdown" id="toolbar-zeitraum-dropdown">
+        {% for tage, label in [(30, '30 Tage'), (90, '90 Tage'), (180, '6 Monate'), (365, '12 Monate')] %}
+        <button class="sort-option{% if zeitraum_tage == tage %} active{% endif %}"
+                onclick="document.querySelector('#zeitraum-form').innerHTML='<input name=tage value={{ tage }}>'; document.querySelector('#zeitraum-form').submit()">
+          {{ label }}
+        </button>
+        {% endfor %}
+      </div>
+    </div>
+
     {# Sortierung (Desktop Toolbar) #}
     <div class="ctrl-wrap" id="toolbar-sort-wrap">
       <button class="ctrl-btn" id="toolbar-sort-btn" onclick="toggleSortDropdown(event)">
@@ -1594,6 +1612,14 @@ function toggleFilterDropdown(e) {
   if (!isOpen) { dd.classList.add('open'); btn.classList.add('open'); }
 }
 // ── Sort dropdown ─────────────────────────────────────────────
+function toggleZeitraumDropdown(e) {
+  e.stopPropagation();
+  const dd  = document.getElementById('toolbar-zeitraum-dropdown');
+  const btn = document.getElementById('toolbar-zeitraum-btn');
+  const isOpen = dd.classList.contains('open');
+  closeAllCtrls();
+  if (!isOpen) { dd.classList.add('open'); btn.classList.add('open'); }
+}
 function toggleSortDropdown(e) {
   e.stopPropagation();
   const dd  = document.getElementById('sort-dropdown');
