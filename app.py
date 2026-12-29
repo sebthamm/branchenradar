@@ -1249,6 +1249,7 @@ def signal_todos_json(sig_id):
             continue
         result.append({
             "id":         t["id"],
+            "title":      todo_title(t),
             "category":   t.get("category", ""),
             "deadline":   t.get("deadline", ""),
             "comment":    t.get("comment", ""),
@@ -1568,6 +1569,34 @@ def dashboard():
         _c = _sig.get("category", "")
         if _c in LABEL_TO_CAT:
             _sig["category"] = LABEL_TO_CAT[_c]
+
+    # Praxisbezug: nur aus belegten Merkmalen (Fachrichtung, Region), sonst "Praxisbezug prüfen"
+    _pb_profil = ((get_entity(entity_id) or {}).get("praxis_profil") or {}) if entity_id else {}
+    _pb_fach = _pb_profil.get("fachrichtung")
+    _pb_bl_name = _pb_profil.get("bundesland")
+    _pb_bl_code = _BL_NAME_TO_CODE.get(_pb_bl_name) if _pb_bl_name else None
+    _pb_code_to_name = {v: k for k, v in _BL_NAME_TO_CODE.items()}
+    signals = [__import__("copy").copy(s) for s in signals]
+    for _s in signals:
+        _parts = []
+        _rf = (_s.get("relevant_for") or {}).get("fachrichtung")
+        if _rf and _pb_fach:
+            if "alle" in _rf:
+                _parts.append("für alle Fachrichtungen")
+            elif _pb_fach in _rf:
+                _parts.append("für " + PRAXIS_FACHRICHTUNGEN.get(_pb_fach, _pb_fach))
+        _codes = _s.get("bundeslaender")
+        if _codes is None:
+            _src = _QUELLEN_BUNDESLAND.get(_signal_kuerzel(_s) or "")
+            _codes = [_src] if _src else None
+        if _codes is not None and _pb_bl_code:
+            if not _codes:
+                _parts.append("bundesweit")
+            elif _pb_bl_code in _codes:
+                _parts.append("gilt in deinem Bundesland (" + _pb_bl_name + ")")
+            else:
+                _parts.append("gilt in " + ", ".join(_pb_code_to_name.get(c, c) for c in _codes))
+        _s["_bezug"] = " · ".join(_parts) if _parts else "Praxisbezug prüfen"
 
     prio_order = ["muss", "sollte", "kann"]
     def sort_key(s):
@@ -2223,11 +2252,36 @@ def _diff_snapshot(snapshot, sig_obj):
             diffs.append({"field": f, "label": label, "old": old, "new": new})
     return diffs
 
+def todo_title(t):
+    """Anzeigetitel einer Aufgabe: Tätigkeit, dann Beschreibung, dann Signalbezug."""
+    title = (t.get("title") or "").strip()
+    if title:
+        return title
+    if not t.get("signal_id") and (t.get("signal_title") or "").strip():
+        return t["signal_title"].strip()
+    comment = (t.get("comment") or "").strip()
+    if comment:
+        return comment if len(comment) <= 90 else comment[:90].rstrip() + "…"
+    if (t.get("signal_title") or "").strip():
+        return "Aufgabe zu " + t["signal_title"].strip()
+    return "Aufgabe ohne Titel"
+
+app.jinja_env.globals["todo_title"] = todo_title
+
 @app.route("/todos/new", methods=["POST"])
 @role_required("admin", "superadmin", "user")
 def todo_new():
     uid = session.get("user_id")
     eid = session.get("view_as_entity_id") or session.get("entity_id")
+    # Wiederholungssicherheit: derselbe Anlageversuch (request_id) legt nur eine Aufgabe an
+    request_id = request.form.get("request_id", "").strip()[:64]
+    if request_id:
+        if any(x.get("request_id") == request_id and x.get("entity_id") == eid for x in load_todos()):
+            flash("Aufgabe war bereits angelegt.", "success")
+            return redirect(request.form.get("next") or url_for("todos"))
+    if request.form.get("todo_type", "task") == "task" and not request.form.get("title", "").strip():
+        flash("Bitte die Tätigkeit eintragen: Was ist zu tun?", "error")
+        return redirect(request.form.get("next") or url_for("todos"))
     assigned_to = request.form.get("assigned_to", "").strip() or None
     co_assignees_raw = request.form.getlist("co_assignees")
     co_assignees = [c for c in co_assignees_raw if c and c != assigned_to]
@@ -2244,6 +2298,8 @@ def todo_new():
     todo = {
         "id":              str(uuid.uuid4()),
         "signal_id":       sig_id,
+        "title":           free_title,
+        "request_id":      request_id,
         "signal_title":    free_title if (not sig_id and free_title) else request.form.get("signal_title", ""),
         "entity_id":       eid,
         "category":        request.form.get("category", ""),

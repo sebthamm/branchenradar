@@ -111,7 +111,8 @@
   .todo-card.done .check-btn { background: var(--s-active); border-color: var(--s-active); color: #fff; }
 
   .todo-body { flex: 1; min-width: 0; }
-  .todo-cat { font-size: 13px; font-weight: 600; color: var(--text); margin-bottom: 2px; }
+  .todo-cat { font-size: 14px; font-weight: 600; color: var(--text); margin-bottom: 2px; overflow-wrap: anywhere; }
+  .todo-catline { font-size: 11px; color: var(--muted); margin-bottom: 3px; }
   .todo-signal { font-size: 12px; color: var(--navy); margin-bottom: 6px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .todo-signal::before { content: "↳ "; opacity: .5; }
   .todo-meta { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-bottom: 4px; }
@@ -457,7 +458,7 @@
             {% endif %}
           {% endif %}
         </div>
-        <div class="todo-cat">{{ t.category or 'ToDo' }}</div>
+        <div class="todo-cat">{{ todo_title(t) }}</div>{% if t.category %}<div class="todo-catline">{{ t.category }}</div>{% endif %}
         {% if sig %}<div class="todo-signal">{{ sig.title }}</div>
         {% elif t.signal_title %}<div class="todo-signal">{{ t.signal_title }}</div>{% endif %}
         {{ signal_ctx(t, sig) }}
@@ -575,7 +576,7 @@
       </div>
       <div class="todo-body">
         <div class="info-badge">ℹ Zur Information</div>
-        <div class="todo-cat">{{ t.category or 'ToDo' }}</div>
+        <div class="todo-cat">{{ todo_title(t) }}</div>{% if t.category %}<div class="todo-catline">{{ t.category }}</div>{% endif %}
         {% if sig %}<div class="todo-signal">{{ sig.title }}</div>
         {% elif t.signal_title %}<div class="todo-signal">{{ t.signal_title }}</div>{% endif %}
         {% if t.deadline %}<div class="todo-meta"><span class="deadline-tag ok">⏱ {{ t.deadline }}</span></div>{% endif %}
@@ -600,7 +601,7 @@
       </div>
       <div class="todo-body">
         <div class="done-by-badge">✓ Erledigt{% if done_by %} von {{ done_by.name or done_by.username }}{% endif %}{% if t.done_at %} · {{ t.done_at[:10] }}{% endif %}</div>
-        <div class="todo-cat">{{ t.category or 'ToDo' }}</div>
+        <div class="todo-cat">{{ todo_title(t) }}</div>{% if t.category %}<div class="todo-catline">{{ t.category }}</div>{% endif %}
         {% if sig %}<div class="todo-signal">{{ sig.title }}</div>
         {% elif t.signal_title %}<div class="todo-signal">{{ t.signal_title }}</div>{% endif %}
         {{ signal_ctx(t, sig) }}
@@ -641,7 +642,7 @@
         {% endif %}
       </div>
       <div class="todo-body">
-        <div class="todo-cat">{{ t.category or 'ToDo' }}</div>
+        <div class="todo-cat">{{ todo_title(t) }}</div>{% if t.category %}<div class="todo-catline">{{ t.category }}</div>{% endif %}
         {% if sig %}<div class="todo-signal">{{ sig.title }}</div>
         {% elif t.signal_title %}<div class="todo-signal">{{ t.signal_title }}</div>{% endif %}
         {{ signal_ctx(t, sig) }}

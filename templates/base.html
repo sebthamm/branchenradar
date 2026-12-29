@@ -746,50 +746,53 @@ document.addEventListener('click', function(e) {
   @media (max-width:560px) { .modal { margin:16px; padding:20px 16px; } }
 </style>
 <div class="modal-backdrop" id="todo-modal" onclick="closeTodoModal(event)">
-  <div class="modal" role="dialog" aria-modal="true">
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="todo-modal-title">
     <button class="modal-close" onclick="closeTodoModal()" aria-label="Schließen">×</button>
-    <div class="modal-title">ToDo ableiten</div>
+    <div class="modal-title" id="todo-modal-title">Aufgabe anlegen</div>
     <div class="modal-signal" id="todo-modal-signal"></div>
-    <form method="post" action="{{ url_for('todo_new') }}">
+    <form method="post" action="{{ url_for('todo_new') }}" id="todo-form" onsubmit="return _todoSubmit(this)">
       <input type="hidden" name="signal_id"    id="todo-signal-id">
       <input type="hidden" name="signal_title" id="todo-signal-title">
       <input type="hidden" name="next"         id="todo-next">
       <input type="hidden" name="variante"     id="todo-variante">
-      <div id="todo-title-row" style="display:none">
-        <label for="todo-title">Titel / Aufgabe</label>
-        <input type="text" name="title" id="todo-title" placeholder="Was ist zu tun?" style="width:100%;padding:8px 11px;background:var(--bg);border:1px solid var(--border);border-radius:var(--radius);font-size:13px;color:var(--text);outline:none;font-family:inherit;margin-bottom:0">
+      <div id="todo-title-row">
+        <label for="todo-title">Tätigkeit <span aria-hidden="true">*</span></label>
+        <input type="text" name="title" id="todo-title" required maxlength="200" placeholder="Was ist zu tun?" style="width:100%;padding:8px 11px;background:var(--bg);border:1px solid var(--border);border-radius:var(--radius);font-size:13px;color:var(--text);outline:none;font-family:inherit;margin-bottom:0">
+        <div id="todo-title-hint" style="font-size:12px;color:var(--muted);margin-top:4px;display:none"></div>
       </div>
+      <input type="hidden" name="request_id" id="todo-request-id">
       <div id="todo-varianten-wrap" style="display:none;margin-bottom:4px">
         <span class="modal-var-label">Handlungsvorschläge — als Basis übernehmen oder frei formulieren</span>
         <div class="varianten-grid" id="todo-varianten-grid"></div>
       </div>
-      <label for="todo-cat">Kategorie</label>
-      <select name="category" id="todo-cat">
-        {% for cat in todo_categories %}
-        <option value="{{ cat }}">{{ cat }}</option>
+      {% if entity_users %}
+      <label for="todo-assign">Zuständige Person</label>
+      <select name="assigned_to" id="todo-assign">
+        <option value="">Noch unzugewiesen</option>
+        {% for u in entity_users %}
+        <option value="{{ u.id }}">{{ u.name or u.username }}{% if u.role == 'admin' %} (Admin){% endif %}</option>
         {% endfor %}
       </select>
-      <label for="todo-deadline">Frist</label>
+      {% endif %}
+      <label for="todo-deadline">Frist der Aufgabe</label>
       <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:0">
         <input type="date" name="deadline" id="todo-deadline" style="max-width:180px;margin-bottom:0">
         <button type="button" class="shortcut-btn" onclick="setDeadline('week1')">+1 Woche</button>
         <button type="button" class="shortcut-btn" onclick="setDeadline('end-week')">Ende Woche</button>
         <button type="button" class="shortcut-btn" onclick="setDeadline('end-month')">Ende Monat</button>
       </div>
-      {% if entity_users %}
-      <label for="todo-assign">Zuweisen an</label>
-      <select name="assigned_to" id="todo-assign">
-        <option value="">— Nicht zuweisen —</option>
-        {% for u in entity_users %}
-        <option value="{{ u.id }}">{{ u.name or u.username }}{% if u.role == 'admin' %} (Admin){% endif %}</option>
+      <details id="todo-more" style="margin-top:16px"><summary style="cursor:pointer;font-size:13px;font-weight:600;color:var(--navy)">Weitere Angaben</summary>
+      <label for="todo-cat">Kategorie</label>
+      <select name="category" id="todo-cat">
+        {% for cat in todo_categories %}
+        <option value="{{ cat }}">{{ cat }}</option>
         {% endfor %}
       </select>
-      {% endif %}
       <label for="todo-comment">Aufgabenbeschreibung</label>
       <textarea name="comment" id="todo-comment" placeholder="Was genau ist zu tun?"></textarea>
       <label for="todo-notes">Notiz</label>
       <textarea name="notes" id="todo-notes" placeholder="Interne Anmerkung, Kontext oder Erinnerung…" style="min-height:60px"></textarea>
-      <label for="todo-priority">Priorität</label>
+      <label for="todo-priority">Aufgabenpriorität</label>
       <select name="priority" id="todo-priority">
         <option value="normal">Normal</option>
         <option value="hoch">Hoch</option>
@@ -802,15 +805,16 @@ document.addEventListener('click', function(e) {
         <option value="monthly">Monatlich</option>
         <option value="quarterly">Vierteljährlich</option>
       </select>
+      </details>
       <div class="modal-actions">
-        <button type="submit" class="btn btn-primary">ToDo anlegen</button>
+        <button type="submit" class="btn btn-primary" id="todo-submit">Aufgabe anlegen</button>
         <button type="button" class="btn btn-secondary" onclick="closeTodoModal()">Abbrechen</button>
       </div>
     </form>
   </div>
 </div>
 <script>
-function openTodoModal(signalId, signalTitle, nextUrl, variantenJson) {
+function openTodoModal(signalId, signalTitle, nextUrl, variantenJson, nextStep) {
   document.getElementById('todo-signal-id').value    = signalId;
   document.getElementById('todo-signal-title').value = signalTitle;
   document.getElementById('todo-modal-signal').textContent = signalTitle;
@@ -821,8 +825,12 @@ function openTodoModal(signalId, signalTitle, nextUrl, variantenJson) {
   document.getElementById('todo-variante').value   = '';
   document.getElementById('todo-recurring').value  = 'none';
   document.getElementById('todo-priority').value   = 'normal';
-  document.getElementById('todo-title-row').style.display = 'none';
-  document.querySelector('#todo-modal .modal-title').textContent = 'ToDo ableiten';
+  _todoReset();
+  var _ti = document.getElementById('todo-title'), _th = document.getElementById('todo-title-hint');
+  _ti.value = nextStep || '';
+  _th.style.display = '';
+  _th.textContent = nextStep ? 'Vorschlag aus dem Signal (nächster Schritt). Du kannst ihn anpassen.' : 'Kontext: ' + signalTitle;
+  document.querySelector('#todo-modal .modal-title').textContent = 'Aufgabe anlegen';
   setTodoType('task');
   _populateFyiRecipients();
 
@@ -854,8 +862,7 @@ function openTodoModal(signalId, signalTitle, nextUrl, variantenJson) {
     wrap.style.display = 'none';
   }
 
-  document.getElementById('todo-modal').classList.add('open');
-  document.body.style.overflow = 'hidden';
+  _todoOpen();
 }
 function openFreeTodoModal() {
   document.getElementById('todo-signal-id').value    = '';
@@ -869,18 +876,38 @@ function openFreeTodoModal() {
   document.getElementById('todo-recurring').value  = 'none';
   document.getElementById('todo-priority').value   = 'normal';
   document.getElementById('todo-title').value      = '';
-  document.getElementById('todo-title-row').style.display = '';
+  _todoReset();
+  document.getElementById('todo-title-hint').style.display = 'none';
   document.getElementById('todo-varianten-wrap').style.display = 'none';
-  document.querySelector('#todo-modal .modal-title').textContent = 'Freies ToDo';
+  document.querySelector('#todo-modal .modal-title').textContent = 'Freie Aufgabe anlegen';
   setTodoType('task');
   _populateFyiRecipients();
+  _todoOpen();
+}
+var _todoOpener = null;
+function _todoReset() {
+  document.getElementById('todo-request-id').value = (window.crypto && crypto.randomUUID) ? crypto.randomUUID() : String(Date.now()) + Math.random().toString(16).slice(2);
+  var sub = document.getElementById('todo-submit'); sub.disabled = false; sub.textContent = 'Aufgabe anlegen';
+  document.getElementById('todo-more').open = false;
+  var as = document.getElementById('todo-assign'); if (as) as.value = '';
+}
+function _todoOpen() {
+  _todoOpener = document.activeElement;
   document.getElementById('todo-modal').classList.add('open');
   document.body.style.overflow = 'hidden';
+  setTimeout(function(){ document.getElementById('todo-title').focus(); }, 30);
+}
+function _todoSubmit(f) {
+  var sub = document.getElementById('todo-submit');
+  if (sub.disabled) return false;
+  sub.disabled = true; sub.textContent = 'Wird angelegt …';
+  return true;
 }
 function closeTodoModal(e) {
   if (e && e.target !== document.getElementById('todo-modal')) return;
   document.getElementById('todo-modal').classList.remove('open');
   document.body.style.overflow = '';
+  if (_todoOpener && _todoOpener.focus) { try { _todoOpener.focus(); } catch(x) {} }
 }
 document.addEventListener('keydown', e => { if (e.key === 'Escape') closeTodoModal(); });
 function setTodoType(type) {
