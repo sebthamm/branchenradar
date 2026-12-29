@@ -87,7 +87,7 @@ def run():
                         else:
                             raise Exception(str(feed.bozo_exception)[:120])
                     except Exception as _e2:
-                        raise Exception(str(feed.bozo_exception)[:120]) from _e2
+                        raise Exception(str(_e2)[:120]) from _e2
 
                 new_entries = []
                 for entry in feed.entries:
