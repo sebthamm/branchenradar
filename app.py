@@ -3512,7 +3512,12 @@ def _maja_scheduled_job():
         except Exception as _se:
             import logging; logging.getLogger("scheduler").error("Failed to trigger Sol after Maja: %s", _se)
     except Exception as _e:
-        import logging; logging.getLogger("scheduler").error("Startup schedule error: %s", _e)
+        import logging; logging.getLogger("scheduler").error("Maja scheduled run error: %s", _e)
+    finally:
+        try:
+            _send_monthly_report()
+        except Exception:
+            import logging; logging.getLogger("scheduler").exception("Monatsreport fehlgeschlagen")
 
 def _apply_maja_schedule(cfg):
     """Read schedule config and register/replace the APScheduler job."""
@@ -3550,6 +3555,7 @@ def _nils_scheduled_job():
         _nils_scheduled_job_inner(log)
 
 def _nils_scheduled_job_inner(log):
+    import sys
     runner_path = os.path.join(os.path.dirname(__file__), "nils_runner.py")
     if not os.path.exists(runner_path):
         log.error("nils_runner.py not found at %s", runner_path)
@@ -3618,6 +3624,10 @@ def _nils_scheduled_job_inner(log):
             log.error("Failed to trigger Lena after Nils: %s", _lenaE)
     except Exception as e:
         log.error("Nils scheduled run failed: %s", e)
+        try:
+            _send_monthly_report()
+        except Exception:
+            log.exception("Monatsreport fehlgeschlagen")
 
 def _apply_nils_schedule(cfg):
     """Register/replace APScheduler job for Nils: first Monday of each month at 05:00."""
@@ -3639,7 +3649,40 @@ def _apply_nils_schedule(cfg):
 # Completion flags for "after_fred_and_finn" join logic
 # {key: datetime of last completion}  — kept in memory, reset on restart
 import datetime as _flag_dt
-_completion_flags: dict = {}
+class _FileFlags:
+    """Fertig-Meldungen der Agenten, prozessuebergreifend in einer Datei (2 Gunicorn-Worker)."""
+    def __init__(self, path):
+        self.path = path
+
+    def _locked(self, fn):
+        with open(self.path + ".lock", "w") as lf:
+            _fcntl.flock(lf, _fcntl.LOCK_EX)
+            try:
+                try:
+                    with open(self.path, encoding="utf-8") as f:
+                        data = json.load(f)
+                except (OSError, ValueError):
+                    data = {}
+                result = fn(data)
+                with open(self.path, "w", encoding="utf-8") as f:
+                    json.dump(data, f)
+                return result
+            finally:
+                _fcntl.flock(lf, _fcntl.LOCK_UN)
+
+    def __setitem__(self, key, value):
+        self._locked(lambda d: d.__setitem__(key, value.isoformat()))
+
+    def get(self, key, default=None):
+        v = self._locked(lambda d: d.get(key))
+        return _flag_dt.datetime.fromisoformat(v) if v else default
+
+    def pop(self, key, default=None):
+        self._locked(lambda d: d.pop(key, None))
+        return default
+
+
+_completion_flags = _FileFlags(os.path.join(DATA_DIR, "completion_flags.json"))
 _COMPLETION_WINDOW_HOURS = 4  # both must finish within this window
 
 def _mark_done(key):
@@ -3961,20 +4004,6 @@ def _mats_scheduled_job():
                 log.error("Mats scheduled run failed: %s", e)
         _run_ai_agent(_run, "Mats")
         import logging; log_m = logging.getLogger("Mats")
-        try:
-            _mats_status = {}
-            _mats_pdf_file = os.path.join(DATA_DIR, "pdf_runner_latest.json")
-            if os.path.exists(_mats_pdf_file):
-                _mats_status = json.load(open(_mats_pdf_file, encoding="utf-8"))
-            _append_agent_history(MATS_HISTORY_FILE, {
-                "run_at": _now_berlin(),
-                "pdfs_checked": _mats_status.get("pdfs_checked", 0),
-                "new_entries_total": _mats_status.get("new_entries_total", 0),
-                "sources_ok": _mats_status.get("sources_ok", 0),
-                "sources_error": _mats_status.get("sources_error", 0),
-            })
-        except Exception as _he:
-            log_m.error("Mats history write failed: %s", _he)
         _mark_done('mats')
         try:
             cfg2 = load_agent_configs()
@@ -4026,20 +4055,6 @@ def _lena_scheduled_job():
                 log.error("Lena scheduled run failed: %s", e)
         _run_ai_agent(_run, "Lena")
         import logging; log_l = logging.getLogger("Lena")
-        try:
-            _lena_status = {}
-            _lena_search_file = os.path.join(DATA_DIR, "search_runner_latest.json")
-            if os.path.exists(_lena_search_file):
-                _lena_status = json.load(open(_lena_search_file, encoding="utf-8"))
-            _append_agent_history(LENA_HISTORY_FILE, {
-                "run_at": _now_berlin(),
-                "new_entries_total": _lena_status.get("new_entries_total", 0),
-                "sources_checked": _lena_status.get("sources_checked", 0),
-                "sources_ok": _lena_status.get("sources_ok", 0),
-                "sources_error": _lena_status.get("sources_error", 0),
-            })
-        except Exception as _he:
-            log_l.error("Lena history write failed: %s", _he)
         _mark_done('lena')
         try:
             cfg2 = load_agent_configs()
@@ -4118,6 +4133,185 @@ def _apply_theo_schedule(cfg):
     _scheduler.add_job(_theo_scheduled_job, _IT(days=days, start_date=start),
                        id=job_id, replace_existing=True)
 
+# ── Reports per Mail (Resend) ─────────────────────────────────────────────────
+def _send_mail(subject, html_body, text_body):
+    import requests
+    key = os.environ.get("RESEND_API_KEY", "")
+    to = os.environ.get("REPORT_MAIL_TO", "")
+    if not key or not to:
+        app.logger.warning("Report nicht gesendet: RESEND_API_KEY oder REPORT_MAIL_TO fehlt")
+        return False
+    sender = os.environ.get("REPORT_MAIL_FROM", "Ole & Joy <noreply@oleundjoy.de>")
+    r = requests.post(
+        "https://api.resend.com/emails",
+        headers={"Authorization": "Bearer " + key},
+        json={"from": sender, "to": [t.strip() for t in to.split(",") if t.strip()],
+              "subject": subject, "html": html_body, "text": text_body},
+        timeout=20,
+    )
+    if r.status_code >= 300:
+        app.logger.error("Resend-Fehler %s: %s", r.status_code, r.text[:200])
+        return False
+    return True
+
+
+def _report_entry(path, need_key=None):
+    hist = _load_history(path, 5)
+    for e in hist:
+        if need_key is None or need_key in e:
+            return e
+    return None
+
+
+def _report_age_hours(entry):
+    try:
+        t = datetime.strptime((entry.get("run_at") or "")[:16], "%Y-%m-%d %H:%M")
+        return (datetime.now() - t).total_seconds() / 3600
+    except Exception:
+        return None
+
+
+def _fmt_cost(entry):
+    c = entry.get("total_cost_usd", entry.get("cost_usd")) or 0
+    return float(c)
+
+
+def _report_row(name, role, path, kind, window_h):
+    need = "signals_new" if kind in ("lena", "mats") else None
+    e = _report_entry(path, need)
+    age = _report_age_hours(e) if e else None
+    if e is None or age is None or age > window_h:
+        return {"name": name, "role": role, "state": "nicht gelaufen", "level": 2,
+                "detail": "Kein Lauf im aktuellen Durchgang", "cost": 0.0, "signals": 0}
+    err = e.get("error")
+    errs = e.get("errors") or []
+    cost = _fmt_cost(e)
+    signals = 0
+    level = 0
+    if kind == "fetch":
+        checked = e.get("sources_checked", 0) or 0
+        bad = e.get("sources_error", 0) or 0
+        detail = "%s Quellen geprüft, %s erreichbar, %s Fehler, %s neue Einträge" % (
+            checked, e.get("sources_ok", 0), bad, e.get("new_entries_total", 0))
+        if checked and bad / checked > 0.5:
+            level = 1
+            detail += " (über die Hälfte nicht erreichbar)"
+    elif kind in ("finn", "fred"):
+        signals = e.get("signals_new", 0) or 0
+        cand = e.get("candidates_in", 0) or 0
+        detail = ("%s Kandidaten, %s neue Signale" % (cand, signals)) if cand else "Keine Kandidaten, Lauf übersprungen"
+    elif kind in ("lena", "mats"):
+        signals = e.get("signals_new", 0) or 0
+        detail = "%s Quellen, %s neue Signale" % (e.get("sources_checked", 0), signals)
+        if e.get("note") and "Keine" in e.get("note", ""):
+            detail = e["note"]
+    elif kind == "theo":
+        detail = "%s Signale verarbeitet, %s neue Gruppen" % (e.get("signals_processed", 0), e.get("groups_added", 0))
+    elif kind == "ida":
+        detail = "%s Signale bewertet, %s Gruppen zusammengeführt" % (e.get("finals_written", 0), e.get("groups_merged", 0))
+    elif kind == "nils":
+        detail = "%s auf %s Quellen, %s neu" % (e.get("sources_before", "?"), e.get("sources_after", "?"), e.get("new_sources", 0))
+    elif kind == "maja":
+        detail = "%s Quellen geprüft, %s Endpoints ergänzt" % (e.get("sources_total", 0), e.get("endpoints_added", 0))
+    else:
+        detail = ""
+    if errs:
+        level = max(level, 1)
+        detail += ", %s Fehlermeldungen" % len(errs)
+    if err:
+        level = 2
+        detail = "Fehler: %s" % str(err)[:160]
+    state = {0: "OK", 1: "Warnung", 2: "Fehler"}[level]
+    return {"name": name, "role": role, "state": state, "level": level,
+            "detail": detail, "cost": cost, "signals": signals}
+
+
+def _build_report(title, specs, window_h, extra_lines=None):
+    import html as _html
+    rows = [_report_row(n, r, p, k, window_h) for (n, r, p, k) in specs]
+    bad = [r for r in rows if r["level"] >= 1]
+    total_cost = sum(r["cost"] for r in rows)
+    colors = {0: "#1f7a3d", 1: "#b7791f", 2: "#c0392b"}
+    head = "%s: %s" % (title, "alles in Ordnung" if not bad else "%d Hinweis%s" % (len(bad), "" if len(bad) == 1 else "e"))
+    tr = []
+    txt = [head, ""]
+    for r in rows:
+        tr.append(
+            "<tr><td style='padding:6px 10px;font-weight:600'>%s</td>"
+            "<td style='padding:6px 10px;color:%s;font-weight:600'>%s</td>"
+            "<td style='padding:6px 10px'>%s</td>"
+            "<td style='padding:6px 10px;text-align:right'>%.2f $</td></tr>"
+            % (_html.escape(r["name"]), colors[r["level"]], _html.escape(r["state"]), _html.escape(r["detail"]), r["cost"]))
+        txt.append("%s (%s): %s. %s. %.2f $" % (r["name"], r["role"], r["state"], r["detail"], r["cost"]))
+    extra = ""
+    for line in (extra_lines or []):
+        extra += "<p style='margin:12px 0 0'>%s</p>" % _html.escape(line)
+        txt.append(line)
+    txt.append("Kosten gesamt: %.2f $" % total_cost)
+    html_body = (
+        "<div style='font-family:Arial,sans-serif;font-size:14px;color:#222'>"
+        "<h2 style='margin:0 0 12px'>%s</h2>"
+        "<table style='border-collapse:collapse;width:100%%;max-width:760px'>"
+        "<tr style='background:#f1ece4'><th style='text-align:left;padding:6px 10px'>Agent</th>"
+        "<th style='text-align:left;padding:6px 10px'>Status</th>"
+        "<th style='text-align:left;padding:6px 10px'>Ergebnis</th>"
+        "<th style='text-align:right;padding:6px 10px'>Kosten</th></tr>%s</table>%s"
+        "<p style='margin:12px 0 0'><b>Kosten gesamt: %.2f $</b></p></div>"
+        % (_html.escape(head), "".join(tr), extra, total_cost))
+    return head, html_body, "\n".join(txt), rows
+
+
+def _weekly_report_parts():
+    specs = [
+        ("Frank", "Quellen abrufen (Scrape)", FRANK_HISTORY_FILE, "fetch"),
+        ("Fletcher", "Quellen abrufen (Feed)", FLETCHER_HISTORY_FILE, "fetch"),
+        ("Finn", "KI-Analyse Scrape", FINN_HISTORY_FILE, "finn"),
+        ("Fred", "KI-Analyse Feed", FRED_HISTORY_FILE, "fred"),
+        ("Mats", "PDF-Analyse", MATS_HISTORY_FILE, "mats"),
+        ("Lena", "Websuche", LENA_HISTORY_FILE, "lena"),
+        ("Theo", "Gruppierung", THEO_HISTORY_FILE, "theo"),
+        ("Ida", "Bewertung", IDA_HISTORY_FILE, "ida"),
+    ]
+    _h, _html_b, _txt, rows = _build_report("Wochenreport", specs, 30)
+    new_sig = sum(r["signals"] for r in rows)
+    extra = ["Neue Signale aus Finn, Fred, Mats und Lena: %d." % new_sig]
+    head, html_body, text_body, rows = _build_report("Wochenreport", specs, 30, extra)
+    kw = datetime.now().isocalendar()[1]
+    return "Ole & Joy Wochenreport KW%d: %s" % (kw, head.split(": ", 1)[1]), html_body, text_body
+
+
+def _send_weekly_report():
+    return _send_mail(*_weekly_report_parts())
+
+
+def _monthly_report_parts():
+    specs = [
+        ("Nils", "Neue Quellen finden", NILS_HISTORY_FILE, "nils"),
+        ("Maja", "Endpoints pflegen", MAJA_HISTORY_FILE, "maja"),
+    ]
+    head, html_body, text_body, rows = _build_report("Monatsreport", specs, 12)
+    monat = ["Januar", "Februar", "März", "April", "Mai", "Juni", "Juli", "August",
+             "September", "Oktober", "November", "Dezember"][datetime.now().month - 1]
+    return ("Ole & Joy Monatsreport %s %d: %s" % (monat, datetime.now().year, head.split(": ", 1)[1]),
+            html_body, text_body)
+
+
+def _send_monthly_report():
+    return _send_mail(*_monthly_report_parts())
+
+
+@app.route("/admin/report/<kind>")
+@role_required("superadmin")
+def report_preview(kind):
+    if kind not in ("weekly", "monthly"):
+        abort(404)
+    parts = _weekly_report_parts() if kind == "weekly" else _monthly_report_parts()
+    if request.args.get("send") == "1":
+        ok = _send_mail(*parts)
+        return jsonify({"ok": ok, "subject": parts[0]})
+    return parts[1]
+
+
 # ── Ida ───────────────────────────────────────────────────────────────────────
 def _ida_scheduled_job():
     import logging
@@ -4127,12 +4321,9 @@ def _ida_scheduled_job():
         log.warning("ANTHROPIC_API_KEY not set — skipping Ida")
         return
     try:
-        from ida_runner import run as ida_run
-        cfg = load_agent_configs()
-        ida_run(cfg.get("agents", {}).get("bewertung", {}), api_key)
-        log.info("Ida scheduled run completed")
-    except ImportError:
-        log.warning("ida_runner.py not found — skipping")
+        with app.app_context():
+            res = _ida_start(send_report=True)
+            log.info("Ida gestartet: %s", res.get_json())
     except Exception as e:
         log.error("Ida scheduled run failed: %s", e)
 
@@ -5059,6 +5250,10 @@ def ida_cancel():
 @app.route("/admin/ida/run", methods=["POST"])
 @role_required("superadmin")
 def ida_run():
+    return _ida_start()
+
+
+def _ida_start(send_report=False):
     global _ida_running, _ida_cancel
     if _ida_running:
         return jsonify({"ok": False, "error": "Ida läuft bereits."})
@@ -5293,6 +5488,11 @@ def ida_run():
         finally:
             _ida_running = False
             _ida_cancel  = False
+            if send_report:
+                try:
+                    _send_weekly_report()
+                except Exception:
+                    app.logger.exception("Wochenreport fehlgeschlagen")
 
     threading.Thread(target=_run, daemon=True).start()
     return jsonify({"ok": True, "started": True})
