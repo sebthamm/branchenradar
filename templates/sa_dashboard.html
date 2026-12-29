@@ -150,8 +150,8 @@
   {# ── ENTITIES ─────────────────────────────────────────────── #}
   <div class="block">
     <div class="block-head">
-      <div class="block-label">Entities</div>
-      <a href="{{ url_for('sa_entity_new') }}" class="btn btn-primary btn-sm">+ Neue Entity</a>
+      <div class="block-label">Praxen</div>
+      <a href="{{ url_for('sa_entity_new') }}" class="btn btn-primary btn-sm">+ Neue Praxis</a>
     </div>
     <table>
       <thead><tr><th>Name</th><th>Fachbereiche</th><th>Nutzer</th><th></th></tr></thead>
@@ -181,7 +181,7 @@
               <button class="btn btn-secondary btn-sm btn-toggle" id="btn-edit-{{ uid_e }}"
                       onclick="toggleEntity('edit', '{{ uid_e }}')">Bearbeiten</button>
               <form method="post" action="{{ url_for('sa_entity_delete', eid=e.id) }}"
-                    onsubmit="return confirm('Entity und alle Nutzer löschen?')">
+                    onsubmit="return confirm('Praxis und alle Nutzer löschen?')">
                 <button type="submit" class="btn btn-danger btn-sm">Löschen</button>
               </form>
             </div>
@@ -222,7 +222,7 @@
                 </tbody>
               </table>
               {% else %}
-              <p style="font-size:13px;color:var(--faint);margin:0">Noch keine Nutzer in dieser Entity.</p>
+              <p style="font-size:13px;color:var(--faint);margin:0">Noch keine Nutzer in dieser Praxis.</p>
               {% endif %}
               <div style="margin-top:12px">
                 <a href="{{ url_for('sa_user_new') }}?entity={{ e.id }}" class="btn btn-secondary btn-sm">+ Nutzer hinzufügen</a>
@@ -238,7 +238,7 @@
               <form method="post" action="{{ url_for('sa_entity_edit', eid=e.id) }}" class="inline-form">
                 <div class="form-row">
                   <div style="flex:2">
-                    <label>Name der Entity</label>
+                    <label>Name der Praxis</label>
                     <input type="text" name="name" value="{{ e.name }}" required>
                   </div>
                 </div>
@@ -264,7 +264,7 @@
         </tr>
 
         {% else %}
-        <tr class="empty-row"><td colspan="4">Noch keine Entities. <a href="{{ url_for('sa_entity_new') }}" style="color:var(--navy)">Erste Entity anlegen →</a></td></tr>
+        <tr class="empty-row"><td colspan="4">Noch keine Praxen. <a href="{{ url_for('sa_entity_new') }}" style="color:var(--navy)">Erste Praxis anlegen →</a></td></tr>
         {% endfor %}
       </tbody>
     </table>

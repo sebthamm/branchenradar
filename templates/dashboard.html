@@ -1411,6 +1411,9 @@ function selectCard(card) {
     html += '<div class="dp-meta">' + metaItems.map(function(m){ return '<span>' + _esc(m) + '</span>'; }).join('<span style="opacity:.3">·</span>') + '</div>';
   }
 
+  if (bezugText) {
+    html += '<div class="dp-bezug" style="font-size:13px;margin-bottom:14px;color:' + (bezugText === 'Praxisbezug prüfen' ? 'var(--s-action)' : 'var(--muted)') + '"><strong>Praxisbezug:</strong> ' + _esc(bezugText) + '</div>';
+  }
   if (nextText) {
     html += '<div class="dp-next"><div class="dp-next-lbl">Nächster Schritt</div><div class="dp-next-txt">' + _esc(nextText) + '</div></div>';
   }
@@ -1431,9 +1434,6 @@ function selectCard(card) {
   html += '</div>';
   {% endif %}
 
-  if (bezugText) {
-    html += '<div class="dp-bezug" style="font-size:13px;margin-bottom:14px;color:' + (bezugText === 'Praxisbezug prüfen' ? 'var(--s-action)' : 'var(--muted)') + '"><strong>Praxisbezug:</strong> ' + _esc(bezugText) + '</div>';
-  }
   var hasDesc = summaryHtml || detailHtml;
   if (hasDesc) {
     html += '<div class="dp-desc-wrap collapsed">';

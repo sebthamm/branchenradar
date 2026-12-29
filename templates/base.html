@@ -291,8 +291,8 @@
         Nutzerverwaltung <span class="chevron">▼</span>
       </button>
       <div class="sa-nav-sub open">
-        <a href="{{ url_for('sa_dashboard') }}">Entities &amp; Nutzer</a>
-        <a href="{{ url_for('sa_default_setup') }}">Default Entity Setup</a>
+        <a href="{{ url_for('sa_dashboard') }}">Praxen &amp; Nutzer</a>
+        <a href="{{ url_for('sa_default_setup') }}">Default Praxis Setup</a>
       </div>
     </div>
     <div>
@@ -758,7 +758,7 @@ document.addEventListener('click', function(e) {
       <div id="todo-title-row">
         <label for="todo-title">Tätigkeit <span aria-hidden="true">*</span></label>
         <input type="text" name="title" id="todo-title" required maxlength="200" placeholder="Was ist zu tun?" style="width:100%;padding:8px 11px;background:var(--bg);border:1px solid var(--border);border-radius:var(--radius);font-size:13px;color:var(--text);outline:none;font-family:inherit;margin-bottom:0">
-        <div id="todo-title-hint" style="font-size:12px;color:var(--muted);margin-top:4px;display:none"></div>
+        <div id="todo-title-hint" style="font-size:12px;color:var(--muted);margin-top:4px;margin-bottom:10px;display:none"></div>
       </div>
       <input type="hidden" name="request_id" id="todo-request-id">
       <div id="todo-varianten-wrap" style="display:none;margin-bottom:4px">
@@ -828,8 +828,8 @@ function openTodoModal(signalId, signalTitle, nextUrl, variantenJson, nextStep) 
   _todoReset();
   var _ti = document.getElementById('todo-title'), _th = document.getElementById('todo-title-hint');
   _ti.value = nextStep || '';
-  _th.style.display = '';
-  _th.textContent = nextStep ? 'Vorschlag aus dem Signal (nächster Schritt). Du kannst ihn anpassen.' : 'Kontext: ' + signalTitle;
+  _th.style.display = nextStep ? '' : 'none';
+  _th.textContent = nextStep ? 'Vorschlag aus dem Signal (nächster Schritt). Du kannst ihn anpassen.' : '';
   document.querySelector('#todo-modal .modal-title').textContent = 'Aufgabe anlegen';
   setTodoType('task');
   _populateFyiRecipients();
