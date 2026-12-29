@@ -4200,7 +4200,17 @@ def _report_row(name, role, path, kind, window_h):
         signals = e.get("signals_new", 0) or 0
         cand = e.get("candidates_in", 0) or 0
         detail = ("%s Kandidaten, %s neue Signale" % (cand, signals)) if cand else "Keine Kandidaten, Lauf übersprungen"
-    elif kind in ("lena", "mats"):
+    elif kind == "mats":
+        signals = e.get("signals_new", 0) or 0
+        total = e.get("sources_checked", 0) or 0
+        bad = e.get("sources_error", 0) or 0
+        detail = "%s von %s Quellen erreichbar, %s neue PDFs gefunden, %s analysiert, %s neue Signale" % (
+            e.get("sources_ok", 0), total, e.get("pdfs_new", 0), e.get("pdfs_fetched", 0), signals)
+        if total and bad / total > 0.5:
+            level = 1
+            detail += " (über die Hälfte nicht erreichbar)"
+        errs = []
+    elif kind == "lena":
         signals = e.get("signals_new", 0) or 0
         detail = "%s Quellen, %s neue Signale" % (e.get("sources_checked", 0), signals)
         if e.get("note") and "Keine" in e.get("note", ""):

@@ -80,23 +80,60 @@ def _get_pdf_sources(sources):
     return result
 
 
-def _fetch_pdf(url, timeout=15):
-    """PDF-Datei herunterladen und als bytes zurückgeben."""
-    import urllib.request
+BROWSER_UA = ("Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) "
+              "Chrome/124.0 Safari/537.36")
+MAX_PDF_BYTES          = 6 * 1024 * 1024   # größere Dateien überspringen (Kosten, API-Limit)
+MAX_PER_ENDPOINT       = 2                 # neue PDFs je Endpunkt und Lauf
+FIRST_RUN_PER_ENDPOINT = 1                 # beim ersten Besuch nur das oberste (neueste) PDF
+MAX_PDFS_PER_RUN       = 15
+SKIP_WORDS = ("impressum", "datenschutz", "agb", "anmeldung", "flyer", "plakat",
+              "bestellformular", "barrierefrei", "cookie")
+
+
+def _fetch(url, timeout=20):
+    """Seite oder Datei laden. Gibt (bytes, content_type, final_url) oder None zurück."""
+    import requests
     try:
-        req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0 (compatible; BranchenradarMats/1.0)"})
-        with urllib.request.urlopen(req, timeout=timeout) as resp:
-            content_type = resp.headers.get("Content-Type", "")
-            data = resp.read()
-            if "pdf" in content_type.lower() or url.lower().endswith(".pdf") or data[:4] == b"%PDF":
-                return data
+        r = requests.get(url, headers={"User-Agent": BROWSER_UA, "Accept-Language": "de-DE,de;q=0.9"},
+                         timeout=timeout, allow_redirects=True, stream=True)
+        if r.status_code != 200:
+            log.warning("Abruf fehlgeschlagen %s: HTTP %s", url, r.status_code)
             return None
+        data = r.raw.read(MAX_PDF_BYTES + 1, decode_content=True)
+        return data, r.headers.get("Content-Type", ""), r.url
     except Exception as e:
-        log.warning("PDF-Abruf fehlgeschlagen %s: %s", url, e)
+        log.warning("Abruf fehlgeschlagen %s: %s", url, e)
         return None
 
 
-def _parse_signals(text, source_kuerzel):
+def _is_pdf(data, content_type, url):
+    return data[:4] == b"%PDF" or "pdf" in content_type.lower() or url.lower().split("?")[0].endswith(".pdf")
+
+
+def _pdf_links(html_bytes, base_url):
+    """PDF-Links einer Übersichtsseite in Seitenreihenfolge (meist neueste zuerst)."""
+    from urllib.parse import urljoin
+    from bs4 import BeautifulSoup
+    soup = BeautifulSoup(html_bytes, "html.parser")
+    out, seen = [], set()
+    for a in soup.find_all("a", href=True):
+        href = a["href"].strip()
+        if href.startswith(("mailto:", "tel:", "javascript:", "#")):
+            continue
+        absu = urljoin(base_url, href)
+        path = absu.split("#")[0].split("?")[0].lower()
+        if not path.endswith(".pdf"):
+            continue
+        if any(w in path for w in SKIP_WORDS):
+            continue
+        absu = absu.split("#")[0]
+        if absu not in seen:
+            seen.add(absu)
+            out.append(absu)
+    return out
+
+
+def _parse_signals(text, source_kuerzel, pdf_url=""):
     """JSON-Array aus der Modell-Antwort extrahieren und als Signale parsen."""
     import re
     match = re.search(r"\[.*\]", text, re.DOTALL)
@@ -124,13 +161,14 @@ def _parse_signals(text, source_kuerzel):
             "date":        item.get("date") or today,
             "kuerzel":     source_kuerzel,
             "agent":       "pdf",
+            "url":         pdf_url,
             "status":      "neu",
             "created_at":  today,
         })
     return signals
 
 
-def run(dry_run=False):
+def run(dry_run=False, max_pdfs=0):
     api_key = os.environ.get("ANTHROPIC_API_KEY", "")
     if not api_key:
         raise RuntimeError("ANTHROPIC_API_KEY nicht gesetzt")
@@ -181,8 +219,23 @@ def run(dry_run=False):
     run_at_str       = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
 
     pdf_state = _load_json(PDF_STATE_FILE, {})
+    max_cost  = float(mats_cfg.get("cost_limit_usd", mats_cfg.get("max_cost_usd", 1.0)) or 1.0)
+    pdf_cap   = max_pdfs if max_pdfs else MAX_PDFS_PER_RUN
+    pages_ok = pages_error = pdfs_found = pdfs_new = 0
+    stop = False
+
+    system_prompt = "\n\n".join(filter(None, [
+        persona,
+        f"## Methode\n{method}" if method else "",
+        f"## Hinweise\n{hint}" if hint else "",
+    ]))
+
+    import base64
+    import hashlib
 
     for src, eps in pdf_srcs:
+        if stop:
+            break
         kuerzel = src.get("kuerzel", "")
         name    = src.get("name", "")
         hint_text = next(
@@ -191,15 +244,21 @@ def run(dry_run=False):
         )
 
         for ep in eps[:3]:  # Maximal 3 Endpoints pro Quelle
+            if stop:
+                break
             url = ep.get("url", "")
             label = ep.get("label", "")
             url_state = pdf_state.get(url, {
                 "consecutive_errors": 0, "first_error_at": None, "last_error": None,
             })
 
-            pdf_bytes = _fetch_pdf(url)
-            if not pdf_bytes:
-                err_msg = "PDF nicht abrufbar"
+            page = _fetch(url)
+            via_fallback = False
+            if not page and src.get("url") and src.get("url") != url:
+                page = _fetch(src["url"])
+                via_fallback = bool(page)
+            if not page:
+                err_msg = "Seite nicht abrufbar"
                 errors.append(f"{kuerzel}: {err_msg} ({url[:60]})")
                 url_state["consecutive_errors"] = url_state.get("consecutive_errors", 0) + 1
                 url_state["last_error"]         = err_msg
@@ -207,69 +266,110 @@ def run(dry_run=False):
                 if not url_state.get("first_error_at"):
                     url_state["first_error_at"] = run_at_str
                 pdf_state[url] = url_state
+                pages_error += 1
                 continue
-            url_state["consecutive_errors"] = 0
-            url_state["last_error"]         = None
+            pages_ok += 1
+            data, ctype, final_url = page
+            if via_fallback:
+                # Endpunkt selbst ist tot, Startseite diente als Ersatz: weiter als tot dokumentieren
+                url_state["consecutive_errors"] = url_state.get("consecutive_errors", 0) + 1
+                url_state["last_error"]         = "Endpunkt tot, Startseite als Ersatz genutzt"
+                url_state["last_error_at"]      = run_at_str
+                if not url_state.get("first_error_at"):
+                    url_state["first_error_at"] = run_at_str
+            else:
+                url_state["consecutive_errors"] = 0
+                url_state["last_error"]         = None
+
+            seen = set(url_state.get("seen", []))
+            baselined = bool(url_state.get("baselined"))
+            direct = {}   # Schlüssel -> bereits geladene Bytes
+            if _is_pdf(data, ctype, final_url):
+                if len(data) > MAX_PDF_BYTES:
+                    links = []
+                else:
+                    key = "hash:" + hashlib.sha1(data).hexdigest()
+                    links = [key]
+                    direct[key] = data
+            else:
+                links = _pdf_links(data, final_url)
+            pdfs_found += len(links)
+            new = [l for l in links if l not in seen]
+            limit = MAX_PER_ENDPOINT if baselined else FIRST_RUN_PER_ENDPOINT
+            todo = new[:limit]
+            if not baselined:
+                seen.update(links)          # Altbestand nur merken, nicht analysieren
+            seen.update(todo)
+            url_state["seen"] = list(seen)[-600:]
+            url_state["baselined"] = True
             pdf_state[url] = url_state
-            pdfs_fetched += 1
+            pdfs_new += len(new)
 
-            system_prompt = "\n\n".join(filter(None, [
-                persona,
-                f"## Methode\n{method}" if method else "",
-                f"## Hinweise\n{hint}" if hint else "",
-            ]))
+            for pdf_url in todo:
+                if pdfs_fetched >= pdf_cap:
+                    log.info("PDF-Limit pro Lauf erreicht (%d)", pdf_cap)
+                    stop = True
+                    break
+                cost_now = in_tokens_total / 1_000_000 * 5.0 + out_tokens_total / 1_000_000 * 25.0
+                if cost_now >= max_cost:
+                    log.warning("Kostenlimit erreicht (%.3f$ >= %.2f$), Lauf wird abgebrochen", cost_now, max_cost)
+                    errors.append("Kostenlimit erreicht, Lauf vorzeitig beendet")
+                    stop = True
+                    break
+                pdf_bytes = direct.get(pdf_url)
+                if pdf_bytes is None:
+                    got = _fetch(pdf_url, timeout=40)
+                    if not got or not _is_pdf(*got):
+                        errors.append(f"{kuerzel}: PDF nicht ladbar ({pdf_url[-60:]})")
+                        continue
+                    pdf_bytes = got[0]
+                    if len(pdf_bytes) > MAX_PDF_BYTES:
+                        errors.append(f"{kuerzel}: PDF zu groß ({pdf_url[-60:]})")
+                        continue
+                pdfs_fetched += 1
+                shown_url = final_url if pdf_url.startswith("hash:") else pdf_url
 
-            user_message = (
-                f"## Quelle\nKürzel: {kuerzel} | Name: {name}"
-                + (f" | Label: {label}" if label else "")
-                + (f"\nHinweis: {hint_text}" if hint_text else "")
-                + f"\n\nAnalysiere das beigefügte PDF und extrahiere relevante Signale für den Branchenradar Gesundheitswesen.\n\n"
-                f"Antworte NUR mit einem JSON-Array:\n"
-                f"[\n"
-                f'  {{"title": "Kurzer Titel (max 80 Zeichen)", '
-                f'"summary": "Zusammenfassung (2-3 Sätze)", '
-                f'"category": "Regulierung | Markt | Technologie | Personal | Sonstiges", '
-                f'"tags": ["tag1", "tag2"], '
-                f'"date": "YYYY-MM-DD"}}\n'
-                f"]\n\n"
-                f"Maximal 5 Signale. Nur wenn wirklich relevante Inhalte vorhanden. "
-                f"Wenn keine signifikanten Signale: leeres Array []."
-            )
-
-            import base64
-            pdf_b64 = base64.standard_b64encode(pdf_bytes).decode("utf-8")
-
-            try:
-                msg = client.messages.create(
-                    model=model,
-                    max_tokens=2048,
-                    system=system_prompt,
-                    messages=[{
-                        "role": "user",
-                        "content": [
-                            {
-                                "type": "document",
-                                "source": {
-                                    "type": "base64",
-                                    "media_type": "application/pdf",
-                                    "data": pdf_b64,
-                                },
-                            },
-                            {"type": "text", "text": user_message},
-                        ],
-                    }],
+                user_message = (
+                    f"## Quelle\nKürzel: {kuerzel} | Name: {name}"
+                    + (f" | Label: {label}" if label else "")
+                    + (f"\nHinweis: {hint_text}" if hint_text else "")
+                    + f"\nDokument-URL: {shown_url}"
+                    + f"\n\nAnalysiere das beigefügte PDF und extrahiere relevante Signale für den Branchenradar Gesundheitswesen.\n\n"
+                    f"Antworte NUR mit einem JSON-Array:\n"
+                    f"[\n"
+                    f'  {{"title": "Kurzer Titel (max 80 Zeichen)", '
+                    f'"summary": "Zusammenfassung (2-3 Sätze)", '
+                    f'"category": "Regulierung | Markt | Technologie | Personal | Sonstiges", '
+                    f'"tags": ["tag1", "tag2"], '
+                    f'"date": "YYYY-MM-DD"}}\n'
+                    f"]\n\n"
+                    f"Maximal 5 Signale. Nur wenn wirklich relevante Inhalte vorhanden. "
+                    f"Wenn keine signifikanten Signale: leeres Array []."
                 )
-                in_tokens_total  += msg.usage.input_tokens  if msg.usage else 0
-                out_tokens_total += msg.usage.output_tokens if msg.usage else 0
-
-                response_text = "".join(b.text for b in msg.content if b.type == "text")
-                new_sigs = _parse_signals(response_text, kuerzel)
-                all_new_signals.extend(new_sigs)
-                log.info("%s: %d Signale aus PDF extrahiert", kuerzel, len(new_sigs))
-
-            except Exception as e:
-                errors.append(f"{kuerzel}: API-Fehler — {str(e)[:80]}")
-                log.error("API-Fehler für %s: %s", kuerzel, e)
+                pdf_b64 = base64.standard_b64encode(pdf_bytes).decode("utf-8")
+                try:
+                    msg = client.messages.create(
+                        model=model,
+                        max_tokens=2048,
+                        system=system_prompt,
+                        messages=[{
+                            "role": "user",
+                            "content": [
+                                {"type": "document",
+                                 "source": {"type": "base64", "media_type": "application/pdf", "data": pdf_b64}},
+                                {"type": "text", "text": user_message},
+                            ],
+                        }],
+                    )
+                    in_tokens_total  += msg.usage.input_tokens  if msg.usage else 0
+                    out_tokens_total += msg.usage.output_tokens if msg.usage else 0
+                    response_text = "".join(b.text for b in msg.content if b.type == "text")
+                    new_sigs = _parse_signals(response_text, kuerzel, shown_url)
+                    all_new_signals.extend(new_sigs)
+                    log.info("%s: %d Signale aus PDF extrahiert (%s)", kuerzel, len(new_sigs), shown_url[-60:])
+                except Exception as e:
+                    errors.append(f"{kuerzel}: API-Fehler: {str(e)[:80]}")
+                    log.error("API-Fehler für %s: %s", kuerzel, e)
 
     duration_s = round(time.time() - t_start, 1)
     cost_usd   = round(in_tokens_total / 1_000_000 * 5.0 + out_tokens_total / 1_000_000 * 25.0, 4)
@@ -319,6 +419,10 @@ def run(dry_run=False):
         "run_at":          datetime.now().strftime("%Y-%m-%d %H:%M"),
         "model":           model,
         "sources_checked": len(pdf_srcs),
+        "sources_ok":      pages_ok,
+        "sources_error":   pages_error,
+        "pdfs_found":      pdfs_found,
+        "pdfs_new":        pdfs_new,
         "pdfs_fetched":    pdfs_fetched,
         "signals_new":     len(all_new_signals),
         "input_tokens":    in_tokens_total,
@@ -344,9 +448,10 @@ if __name__ == "__main__":
     import argparse
     parser = argparse.ArgumentParser(description="Mats PDF-Analyse-Agent")
     parser.add_argument("--dry-run", action="store_true", help="Keine Änderungen speichern")
+    parser.add_argument("--max-pdfs", type=int, default=0, help="Obergrenze analysierter PDFs für diesen Lauf")
     args = parser.parse_args()
     try:
-        result = run(dry_run=args.dry_run)
+        result = run(dry_run=args.dry_run, max_pdfs=args.max_pdfs)
         print(json.dumps(result, ensure_ascii=False, indent=2))
     except Exception as e:
         log.error("Lauf fehlgeschlagen: %s", e)
