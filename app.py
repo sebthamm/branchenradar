@@ -1573,7 +1573,9 @@ def dashboard():
     def sort_key(s):
         try:   pi = prio_order.index(s.get("priority", "sollte"))
         except ValueError: pi = 1
-        return (pi, s.get("date", ""))
+        return pi
+    # Neueste zuerst, innerhalb der Priorität (stabile Sortierung)
+    signals.sort(key=lambda s: s.get("date", ""), reverse=True)
     signals.sort(key=sort_key)
 
     prio_counts = {p: 0 for p in prio_order}

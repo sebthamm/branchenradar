@@ -26,7 +26,7 @@
     <div class="page-title">Nutzerverwaltung</div>
     <a href="{{ url_for('admin_user_new') }}" class="btn btn-primary">+ Nutzer hinzufügen</a>
   </div>
-  <div class="entity-label">Entity: <strong>{{ entity.name if entity else '—' }}</strong></div>
+  <div class="entity-label">Praxis: <strong>{{ entity.name if entity else '—' }}</strong></div>
 
   {% if users %}
   <table>
@@ -54,7 +54,7 @@
     </tbody>
   </table>
   {% else %}
-  <div class="empty">Noch keine Nutzer in dieser Entity.</div>
+  <div class="empty">Noch keine Nutzer in dieser Praxis.</div>
   {% endif %}
 
   <div style="margin-top:32px;display:flex;gap:12px">

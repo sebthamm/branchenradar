@@ -411,7 +411,9 @@
     {# ── Open todos ── #}
     {% if open_todos %}
     <div class="section-lbl">Offen</div>
-    {% for t in open_todos | sort(attribute='deadline') %}
+    {% set _dated = open_todos | selectattr('deadline') | sort(attribute='deadline') | list %}
+    {% set _undated = open_todos | rejectattr('deadline') | list %}
+    {% for t in _dated + _undated %}
     {% set sig     = sig_map.get(t.signal_id) %}
     {% set assignee = user_map.get(t.assigned_to) if t.assigned_to else None %}
     {% set assigner = user_map.get(t.assigned_by) if t.assigned_by else None %}
